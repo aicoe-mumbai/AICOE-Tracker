@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Recycle Bin{% endblock %}
+{% block page_title %}Recycle Bin{% endblock %}
+{% block page_sub %}Deleted projects and tasks · visible to admins only{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><h1>Recycle Bin</h1><div class="sub">Deleted items are hidden from the tracker and dashboard. Restore them any time{% if is_super %}, or delete permanently{% endif %}.</div></div>
+</div>
+<div class="card">
+  <div class="card-h">
+    <div class="seg" id="seg"><button class="on" data-t="">All <span class="cnt" id="cAll">0</span></button><button data-t="project">Projects <span class="cnt" id="cP">0</span></button><button data-t="task">Tasks <span class="cnt" id="cT">0</span></button></div>
+    <div class="tools"><div class="search" style="width:280px"><i class="material-icons">search</i><input class="input" id="q" placeholder="Search name, project, deleted by…"></div></div>
+  </div>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Type</th><th>Name</th><th>Project</th><th>Category</th><th>Status</th><th>Owner / Developer</th><th>Info</th><th>Deleted by</th><th>Deleted on</th><th style="text-align:right">Actions</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+  </table></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  let ITEMS = [], T = '', CAN_PURGE = false;
+  async function load() { const r = await fetch('/api/recycle'); const d = await r.json(); ITEMS = d.items; CAN_PURGE = d.can_purge; render(); }
+  function render() {
+    const q = $('#q').value.toLowerCase();
+    $('#cAll').textContent = ITEMS.length; $('#cP').textContent = ITEMS.filter(i => i.type === 'project').length; $('#cT').textContent = ITEMS.filter(i => i.type === 'task').length;
+    const list = ITEMS.filter(i => (!T || i.type === T) && (!q || [i.name, i.project, i.deleted_by, i.deleted_by_name, i.owner].join(' ').toLowerCase().includes(q)));
+    $('#rows').innerHTML = list.length ? list.map(i => `<tr>
+      <td>${i.type === 'project' ? '<span class="badge soft"><i class="material-icons mi-sm">folder</i>&nbsp;Project</span>' : '<span class="badge amber"><i class="material-icons mi-sm">task_alt</i>&nbsp;Task</span>'}</td>
+      <td><b>${esc(i.name)}</b></td><td>${esc(i.project)}</td><td>${i.category ? catBadge(i.category) : ''}</td><td>${i.status ? statusPill(i.status) : ''}</td>
+      <td class="small">${esc(i.owner || '—')}</td><td class="small muted">${esc(i.extra || '')}</td>
+      <td class="small">${esc(i.deleted_by_name || i.deleted_by || '—')}${i.deleted_by_name ? `<div class="muted">${esc(i.deleted_by)}</div>` : ''}</td><td class="small nowrap">${esc(i.deleted_at || '')}</td>
+      <td class="nowrap" style="text-align:right"><button class="btn btn-sm" data-a="restore" data-t="${i.type}" data-id="${i.id}"><i class="material-icons">restore</i> Restore</button>
+        ${CAN_PURGE ? `<button class="icon-btn danger" data-a="purge" data-t="${i.type}" data-id="${i.id}" title="Delete permanently"><i class="material-icons">delete_forever</i></button>` : ''}</td></tr>`).join('')
+      : `<tr><td colspan="10"><div class="empty"><i class="material-icons">delete_sweep</i>The recycle bin is empty.</div></td></tr>`;
+  }
+  $('#seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; T = b.dataset.t; $$('#seg button').forEach(x => x.classList.toggle('on', x === b)); render(); });
+  $('#q').addEventListener('input', render);
+  $('#rows').addEventListener('click', async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const it = ITEMS.find(i => i.type === b.dataset.t && String(i.id) === b.dataset.id);
+    if (b.dataset.a === 'restore') {
+      await api('POST', `/api/recycle/${it.type}/${it.id}/restore`); toast(`${it.type === 'project' ? 'Project' : 'Task'} restored`, 'success'); load();
+    } else {
+      const ok = await confirmBox({ title: 'Delete permanently?', html: `"<b>${esc(it.name)}</b>"${it.type === 'project' ? ' and all its tasks and attachments' : ''} will be removed for good. This cannot be undone.`, yes: 'Delete forever', icon: 'delete_forever' });
+      if (!ok) return; await api('DELETE', `/api/recycle/${it.type}/${it.id}`); toast('Permanently deleted', 'success'); load();
+    }
+  });
+  load();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,15 @@
+# Optional systemd unit:  sudo cp projectnest.service /etc/systemd/system/
+#                         sudo systemctl daemon-reload && sudo systemctl enable --now projectnest
+[Unit]
+Description=AICoE ProjectNest
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/AICOE_Tracker
+Environment=AICOE_PORT=8084
+ExecStart=/usr/bin/python3 /opt/AICOE_Tracker/app.py
+Restart=always
+User=root
+
+[Install]
+WantedBy=multi-user.target

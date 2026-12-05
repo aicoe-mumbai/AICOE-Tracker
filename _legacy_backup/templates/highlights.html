@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AICoE Key Highlights</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/materialize.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/material-icons.css') }}">
+    <style>
+        body { margin:0; min-height:100vh; background:linear-gradient(135deg,#f0f4ff 0%,#e0f2fe 50%,#fdf2f8 100%); font-family:Segoe UI,sans-serif; color:#1e293b; }
+        header { background:linear-gradient(90deg,#4f46e5,#7c3aed); color:white; padding:1rem 2rem; box-shadow:0 8px 25px rgba(79,70,229,0.3); position:sticky; top:0; z-index:100; }
+        .container-box { max-width:1000px; margin:0 auto; padding:2rem; }
+        .highlight-card { background:white; border-radius:16px; padding:1.6rem 2rem; margin:1.2rem 0; box-shadow:0 8px 25px rgba(0,0,0,0.06); border-left:7px solid; opacity:0; transform:translateY(30px); animation:slideUp 0.7s forwards; position:relative; overflow:hidden; }
+        .highlight-card:nth-child(odd){border-left-color:#7c3aed;}
+        .highlight-card:nth-child(even){border-left-color:#06b6d4;}
+        .highlight-card:nth-child(3n){border-left-color:#f43f5e;}
+        .highlight-card:nth-child(4n){border-left-color:#10b981;}
+        @keyframes slideUp { to { opacity:1; transform:translateY(0); } }
+        .btn-add { background:linear-gradient(90deg,#7c3aed,#06b6d4)!important; border-radius:50px!important; padding:0 2.2rem!important; font-weight:600; }
+        footer { background:#0f172a; color:#94a3b8; text-align:center; padding:1.2rem 0; margin-top:3rem; }
+    </style>
+</head>
+<body>
+<header class="valign-wrapper">
+    <div style="display:flex;align-items:center;gap:14px;">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" height="42" onerror="this.style.display='none'">
+        <div>
+            <div style="font-size:1.2rem;font-weight:700;">AICoE ProjectNest</div>
+            <div style="font-size:0.85rem;opacity:0.9;">Key Highlights</div>
+        </div>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:12px;">
+        <a href="{{ url_for('dashboard') }}" class="btn waves-effect" style="background:#312e81;border-radius:50px;"><i class="material-icons left">dashboard</i> Dashboard</a>
+        <a href="{{ url_for('tracker') }}" class="btn waves-effect" style="background:#1e293b;border-radius:50px;"><i class="material-icons left">list</i> Detailed Tracker</a>
+    </div>
+</header>
+<div class="container-box">
+    <div style="text-align:center;margin:2rem 0 1.5rem;">
+        <h4 style="font-weight:800;color:#4f46e5;margin:0;">Key Highlights</h4>
+        <p style="color:#64748b;">Executive Snapshot • Updated for Senior Reviews</p>
+    </div>
+    <div id="highlightsList">
+        {% if highlights %}
+            {% for h in highlights %}
+            <div class="highlight-card" style="animation-delay:{{ loop.index0 * 0.12 }}s;">
+                {{ h.text | safe }}
+                {% if is_authorized %}
+                <a href="{{ url_for('delete_highlight', id=h.id) }}" style="float:right;color:#ef4444;" onclick="return confirm('Delete this highlight?')"><i class="material-icons">delete</i></a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align:center;color:#94a3b8;padding:4rem 0;font-size:1.2rem;">No highlights yet.</div>
+        {% endif %}
+    </div>
+    {% if is_authorized %}
+    <div style="text-align:center;margin:2.5rem 0;">
+        <button class="btn btn-add waves-effect modal-trigger" data-target="addHighlightModal"><i class="material-icons left">add_circle</i> Add New Highlight</button>
+    </div>
+    {% endif %}
+</div>
+<div id="addHighlightModal" class="modal">
+    <div class="modal-content">
+        <h5 style="color:#4f46e5;font-weight:700;">Add Highlight</h5>
+        <form action="{{ url_for('add_highlight') }}" method="POST">
+            <div class="input-field">
+                <textarea name="text" class="materialize-textarea" required></textarea>
+                <label>Highlight text</label>
+            </div>
+            <button type="submit" class="btn btn-add waves-effect" style="width:100%;">Add to Highlights</button>
+        </form>
+    </div>
+</div>
+<footer>AICoE</footer>
+<script src="{{ url_for('static', filename='js/materialize.min.js') }}"></script>
+<script>document.addEventListener('DOMContentLoaded',function(){M.AutoInit();M.Modal.init(document.querySelectorAll('.modal'));});</script>
+</body>
+</html>

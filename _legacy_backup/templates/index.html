@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AICoE ProjectNest - Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/materialize.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/material-icons.css') }}">
+    <style>
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #e0f2fe 50%, #fdf2f8 100%);
+            margin: 0; min-height: 100vh;
+        }
+        header {
+            background: linear-gradient(90deg, #4f46e5, #7c3aed);
+            color: white; padding: 0.85rem 1.5rem;
+            box-shadow: 0 6px 20px rgba(79,70,229,0.3);
+        }
+        /* FULL WIDTH - minimal side padding */
+        .page-wrap {
+            width: 100%;
+            max-width: 100%;
+            padding: 0.8rem 1rem 0;
+            box-sizing: border-box;
+        }
+        .filter-card {
+            background: white; border-radius: 12px;
+            padding: 1rem 1.2rem; margin-bottom: 0.9rem;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.05);
+        }
+        .primary-filter { border-left: 5px solid #7c3aed; }
+        .sub-filter { border-left: 5px solid #94a3b8; }
+
+        table {
+            background: white; border-radius: 10px;
+            overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,0.05);
+            width: 100%;
+        }
+        th {
+            background: #4f46e5 !important; color: white !important;
+            font-weight: 600; font-size: 0.8rem; padding: 10px 8px !important;
+        }
+        td { font-size: 0.82rem; padding: 8px 6px !important; }
+
+        .row-completed { background-color: #86efac !important; }
+        .row-progress  { background-color: #93c5fd !important; }
+        .row-uat       { background-color: #c4b5fd !important; }
+        .row-awaiting  { background-color: #fcd34d !important; }
+        .row-hold      { background-color: #fcd34d !important; }
+        .row-notstarted{ background-color: #cbd5e1 !important; }
+        .row-overdue   { background-color: #fca5a5 !important; font-weight: 600; }
+
+        footer {
+            background: #0f172a; color: #94a3b8;
+            text-align: center; padding: 1rem 0; margin-top: 2rem;
+        }
+
+        /* ========== BIG FULL VIEW MODAL ========== */
+        .view-modal {
+            width: 96% !important;
+            max-width: 1400px !important;
+            height: 92vh !important;
+            max-height: 92vh !important;
+            top: 4% !important;
+            border-radius: 16px !important;
+        }
+        .view-modal .modal-content {
+            background: linear-gradient(135deg, #ffffff, #f8fafc);
+            padding: 1.4rem 2rem 1rem;
+            height: calc(92vh - 56px);
+            max-height: calc(92vh - 56px);
+            overflow-y: auto;
+        }
+        .view-modal .modal-footer {
+            height: 56px; line-height: 56px; padding: 0 1.5rem;
+        }
+        .view-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 14px;
+        }
+        .view-field {
+            background: #f1f5f9;
+            border-left: 5px solid #7c3aed;
+            padding: 0.75rem 1rem;
+            border-radius: 0 10px 10px 0;
+            animation: fadeIn 0.35s ease forwards;
+            opacity: 0;
+        }
+        .view-field.full-width { grid-column: 1 / -1; }
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; transform: translateY(12px); }
+        }
+        .view-label {
+            font-size: 0.72rem; color: #64748b; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
+        }
+        .view-value {
+            font-size: 1.05rem; color: #1e293b;
+            word-break: break-word; line-height: 1.4; font-weight: 500;
+        }
+
+        .dev-search-box {
+            border: 1px solid #cbd5e1; border-radius: 8px;
+            padding: 8px 12px; width: 100%; margin-bottom: 6px;
+        }
+        .dev-results {
+            max-height: 160px; overflow-y: auto; border: 1px solid #e2e8f0;
+            border-radius: 8px; background: #f8fafc; display: none;
+        }
+        .dev-item { padding: 7px 12px; cursor: pointer; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+        .dev-item:hover { background: #e0e7ff; }
+        .selected-devs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .dev-chip {
+            background: #4f46e5; color: white; padding: 3px 10px;
+            border-radius: 20px; font-size: 0.82rem;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .dev-chip span { cursor: pointer; font-weight: bold; }
+
+        .cat-badge {
+            display: inline-block; padding: 3px 10px; border-radius: 12px;
+            font-size: 0.72rem; font-weight: 700;
+        }
+        .cat-genai { background: #dbeafe; color: #1d4ed8; }
+        .cat-cv { background: #fce7f3; color: #be185d; }
+
+        .input-field label.active { transform: translateY(-14px) scale(0.8) !important; }
+
+        select.browser-default, input.browser-default {
+            height: 38px; border-radius: 8px; border: 1px solid #cbd5e1;
+            padding: 0 10px; font-size: 0.88rem; width: 100%;
+        }
+        .filter-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .filter-row > * { flex: 1 1 140px; min-width: 120px; }
+        .filter-actions { flex: 0 0 auto; display: flex; gap: 6px; }
+    </style>
+</head>
+<body>
+<header class="valign-wrapper">
+    <div style="display:flex;align-items:center;gap:12px;">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" height="38" onerror="this.style.display='none'">
+        <div>
+            <div style="font-size:1.15rem;font-weight:700;">AICoE ProjectNest</div>
+            <div style="font-size:0.8rem;opacity:0.9;">Detailed Tracker</div>
+        </div>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:8px;">
+        <a href="{{ url_for('dashboard') }}" class="btn waves-effect" style="background:#312e81;border-radius:50px;height:36px;line-height:36px;padding:0 16px;">
+            <i class="material-icons left" style="line-height:36px;">dashboard</i> Dashboard
+        </a>
+        {% if is_authorized %}
+        <a href="#addModal" class="btn modal-trigger waves-effect" style="background:#10b981;border-radius:50px;height:36px;line-height:36px;padding:0 16px;">
+            <i class="material-icons left" style="line-height:36px;">add</i> Add Activity
+        </a>
+        <a href="#importModal" class="btn modal-trigger waves-effect" style="background:#f59e0b;border-radius:50px;height:36px;line-height:36px;padding:0 16px;">
+            <i class="material-icons left" style="line-height:36px;">upload_file</i> Import
+        </a>
+        {% endif %}
+    </div>
+</header>
+
+<div class="page-wrap">
+    <!-- PRIMARY CATEGORY -->
+    <div class="filter-card primary-filter">
+        <div class="filter-row">
+            <div style="flex:0 0 auto;min-width:auto;">
+                <strong style="color:#4f46e5;font-size:0.9rem;">Category (Primary)</strong>
+            </div>
+            <div style="flex:0 0 180px;">
+                <select id="filterCategory" class="browser-default">
+                    <option value="">All Categories</option>
+                    <option value="GEN AI" {% if current_category=='GEN AI' %}selected{% endif %}>GEN AI</option>
+                    <option value="CV" {% if current_category=='CV' %}selected{% endif %}>CV</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button class="btn waves-effect" onclick="applyCategory()" style="background:#7c3aed;border-radius:8px;height:38px;line-height:38px;">Apply</button>
+                <button class="btn waves-effect grey" onclick="clearCategory()" style="border-radius:8px;height:38px;line-height:38px;">Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUB FILTERS - properly aligned + Developer -->
+    <div class="filter-card sub-filter">
+        <div class="filter-row" style="margin-bottom:8px;">
+            <input type="text" id="searchProject" placeholder="Project Name..." class="browser-default">
+            <input type="text" id="searchActivity" placeholder="Activity Name..." class="browser-default">
+            <input type="text" id="searchDeveloper" placeholder="Developer..." class="browser-default">
+            <select id="filterStatus" class="browser-default">
+                <option value="">All Status</option>
+                <option value="Not Started">Not Started</option>
+                <option value="Work in Progress">Work in Progress</option>
+                <option value="Under Development">Under Development</option>
+                <option value="Under UAT">Under UAT</option>
+                <option value="Awaiting">Awaiting</option>
+                <option value="On Hold">On Hold</option>
+                <option value="Completed">Completed</option>
+            </select>
+            <select id="filterLocation" class="browser-default">
+                <option value="">All Locations</option>
+                <option value="PEW">PEW</option><option value="TLG">TLG</option>
+                <option value="HZW">HZW</option><option value="CBE">CBE</option>
+                <option value="BLG">BLG</option><option value="VZW">VZW</option>
+                <option value="SHBD">SHBD</option>
+            </select>
+            <select id="filterAgent" class="browser-default">
+                <option value="">All Agent/App</option>
+                <option value="Agent">Agent</option>
+                <option value="Application">Application</option>
+                <option value="Bot">Bot</option>
+                <option value="Dashboard">Dashboard</option>
+                <option value="Other">Other</option>
+            </select>
+            <div class="filter-actions">
+                <button class="btn waves-effect" onclick="applySubFilters()" style="background:#4f46e5;border-radius:8px;height:38px;line-height:38px;">Filter</button>
+                <button class="btn waves-effect grey" onclick="clearSubFilters()" style="border-radius:8px;height:38px;line-height:38px;">Clear</button>
+            </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:1.5rem;">
+            <label>
+                <input type="checkbox" id="enableHighlight" onchange="toggleHighlights()">
+                <span>Enable Row Highlights</span>
+            </label>
+            <a href="{{ url_for('export') }}" class="btn-flat" style="color:#4f46e5;padding:0;">
+                <i class="material-icons left" style="font-size:18px;">file_download</i> Export Excel
+            </a>
+        </div>
+    </div>
+
+    <!-- TABLE FULL WIDTH -->
+    <div style="overflow-x:auto;">
+    <table class="highlight responsive-table">
+        <thead>
+            <tr>
+                <th>Sr</th>
+                <th>Cat</th>
+                <th>Project</th>
+                <th>Activity</th>
+                <th>Status</th>
+                <th>Developer</th>
+                <th>Ext. Team</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Loc</th>
+                <th>Act</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in projects %}
+            <tr class="project-row {% if p.is_overdue() %}row-overdue{% endif %}"
+                data-status="{{ p.status or '' }}" data-overdue="{{ '1' if p.is_overdue() else '0' }}">
+                <td>{{ loop.index }}</td>
+                <td><span class="cat-badge {{ 'cat-cv' if p.category=='CV' else 'cat-genai' }}">{{ p.category or '-' }}</span></td>
+                <td><strong>{{ p.project_name }}</strong></td>
+                <td>{{ p.activity_name or '-' }}</td>
+                <td>{{ p.status or '-' }}</td>
+                <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ p.developer or '' }}">{{ p.developer or '-' }}</td>
+                <td style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ p.external_team or '' }}">{{ p.external_team or '-' }}</td>
+                <td>{{ p.start_date.strftime('%d-%b-%y') if p.start_date else '-' }}</td>
+                <td style="{% if p.is_overdue() %}color:#b91c1c;font-weight:700;{% endif %}">{{ p.end_date.strftime('%d-%b-%y') if p.end_date else '-' }}</td>
+                <td>{{ p.location or '-' }}</td>
+                <td style="white-space:nowrap;">
+                    <a href="#!" onclick="showViewModal({{ p.id }})" title="View"><i class="material-icons" style="color:#6366f1;font-size:22px;">visibility</i></a>
+                    {% if is_authorized %}
+                    <a href="#!" onclick="showEditModal({{ p.id }})" title="Edit" style="margin-left:4px;"><i class="material-icons" style="color:#10b981;font-size:22px;">edit</i></a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="11" class="center-align" style="padding:2.5rem;color:#94a3b8;">No activities found</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<!-- VIEW MODAL - LARGE FULL SCREEN STYLE -->
+<div id="viewModal" class="modal view-modal">
+    <div class="modal-content">
+        <h5 style="color:#4f46e5;font-weight:700;margin:0 0 1.2rem;font-size:1.35rem;">
+            <i class="material-icons left" style="font-size:28px;">visibility</i> Activity Details
+        </h5>
+        <div id="viewContent" class="view-grid"></div>
+    </div>
+    <div class="modal-footer">
+        <a href="#!" class="modal-close btn-flat" style="font-size:1rem;">Close</a>
+    </div>
+</div>
+
+<!-- ADD MODAL -->
+<div id="addModal" class="modal modal-fixed-footer" style="max-width:960px;width:96%;">
+    <div class="modal-content">
+        <h5>Add New Activity</h5>
+        <form action="{{ url_for('add') }}" method="POST" enctype="multipart/form-data">
+            <div class="row">
+                <div class="input-field col s12 m4">
+                    <select name="category" class="browser-default" required>
+                        <option value="" disabled selected>Select Category *</option>
+                        <option value="GEN AI">GEN AI</option>
+                        <option value="CV">CV</option>
+                    </select>
+                </div>
+                <div class="input-field col s12 m4">
+                    <input id="project_name" name="project_name" type="text" class="validate" required>
+                    <label for="project_name">Project Name *</label>
+                </div>
+                <div class="input-field col s12 m4">
+                    <input id="activity_name" name="activity_name" type="text" class="validate">
+                    <label for="activity_name">Activity Name</label>
+                </div>
+                <div class="input-field col s12 m6">
+                    <input id="developer" name="developer" type="text" class="validate">
+                    <label for="developer">Developer(s)</label>
+                </div>
+                <div class="input-field col s12 m6">
+                    <input id="external_team" name="external_team" type="text" class="validate">
+                    <label for="external_team">External Team Members</label>
+                </div>
+                <div class="input-field col s12 m6">
+                    <input id="user" name="user" type="text" class="validate">
+                    <label for="user">Business User</label>
+                </div>
+                <div class="input-field col s12 m4">
+                    <select name="agent_application" class="browser-default">
+                        <option value="" disabled selected>Agent / Application</option>
+                        <option value="Agent">Agent</option>
+                        <option value="Application">Application</option>
+                        <option value="Bot">Bot</option>
+                        <option value="Dashboard">Dashboard</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="input-field col s12 m4">
+                    <select name="location" class="browser-default">
+                        <option value="" disabled selected>Location</option>
+                        <option value="PEW">PEW</option><option value="TLG">TLG</option>
+                        <option value="HZW">HZW</option><option value="CBE">CBE</option>
+                        <option value="BLG">BLG</option><option value="VZW">VZW</option>
+                        <option value="SHBD">SHBD</option>
+                    </select>
+                </div>
+                <div class="input-field col s12 m4">
+                    <select name="status" class="browser-default">
+                        <option value="Not Started">Not Started</option>
+                        <option value="Work in Progress">Work in Progress</option>
+                        <option value="Under Development">Under Development</option>
+                        <option value="Under UAT">Under UAT</option>
+                        <option value="Awaiting">Awaiting</option>
+                        <option value="On Hold">On Hold</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+                <div class="input-field col s12 m4">
+                    <input id="priority" name="priority" type="text" class="validate">
+                    <label for="priority">Priority</label>
+                </div>
+                <div class="input-field col s12 m4">
+                    <input id="dept" name="dept" type="text" class="validate">
+                    <label for="dept">Department</label>
+                </div>
+                <div class="input-field col s12 m4">
+                    <input id="start_date" name="start_date" type="date" class="validate">
+                    <label for="start_date" class="active">Start Date</label>
+                </div>
+                <div class="input-field col s12 m4">
+                    <input id="end_date" name="end_date" type="date" class="validate">
+                    <label for="end_date" class="active">End Date</label>
+                </div>
+                <div class="input-field col s12">
+                    <textarea id="comments" name="comments" class="materialize-textarea"></textarea>
+                    <label for="comments">Comments</label>
+                </div>
+                <div class="input-field col s12">
+                    <input id="url" name="url" type="text" class="validate">
+                    <label for="url">URL</label>
+                </div>
+                <div class="file-field input-field col s12">
+                    <div class="btn"><span>Attachment</span><input type="file" name="attachment"></div>
+                    <div class="file-path-wrapper"><input class="file-path validate" type="text"></div>
+                </div>
+            </div>
+            <button type="submit" class="btn waves-effect" style="background:#4f46e5;margin-top:8px;">Add Activity</button>
+        </form>
+    </div>
+</div>
+
+<!-- IMPORT -->
+<div id="importModal" class="modal">
+    <div class="modal-content">
+        <h5>Import from Excel</h5>
+        <p style="color:#64748b;font-size:0.9rem;">Required: <b>project_name</b><br>
+        Optional: category, activity_name, developer, external_team, agent_application, dept, status, location, priority, user, start_date, end_date, comments, url</p>
+        <form action="{{ url_for('import_excel') }}" method="POST" enctype="multipart/form-data">
+            <div class="file-field input-field">
+                <div class="btn" style="background:#f59e0b;"><span>Choose Excel</span><input type="file" name="excel_file" accept=".xlsx,.xls" required></div>
+                <div class="file-path-wrapper"><input class="file-path validate" type="text"></div>
+            </div>
+            <button type="submit" class="btn waves-effect" style="background:#10b981;">Import Now</button>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT -->
+<div id="editModal" class="modal modal-fixed-footer" style="max-width:960px;width:96%;">
+    <div class="modal-content">
+        <h5>Edit Activity</h5>
+        <form id="editForm" method="POST" enctype="multipart/form-data">
+            <div id="editContent"></div>
+            <button type="submit" class="btn waves-effect" style="background:#10b981;margin-top:1rem;">Update</button>
+        </form>
+    </div>
+</div>
+
+<footer>AICoE</footer>
+<script src="{{ url_for('static', filename='js/materialize.min.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    M.AutoInit();
+    M.Modal.init(document.querySelectorAll('.modal'), { opacity:0.5, inDuration:220, outDuration:180 });
+});
+
+function applyCategory() {
+    const cat = document.getElementById('filterCategory').value;
+    window.location.href = cat ? '/tracker?category=' + encodeURIComponent(cat) : '/tracker';
+}
+function clearCategory() { window.location.href = '/tracker'; }
+
+function applySubFilters() {
+    const cat = document.getElementById('filterCategory').value;
+    const project = document.getElementById('searchProject').value;
+    const activity = document.getElementById('searchActivity').value;
+    const developer = document.getElementById('searchDeveloper').value;
+    const status = document.getElementById('filterStatus').value;
+    const location = document.getElementById('filterLocation').value;
+    const agent = document.getElementById('filterAgent').value;
+    let url = '/tracker?';
+    if (cat) url += 'category=' + encodeURIComponent(cat) + '&';
+    if (project) url += 'project_name=' + encodeURIComponent(project) + '&';
+    if (activity) url += 'activity_name=' + encodeURIComponent(activity) + '&';
+    if (developer) url += 'developer=' + encodeURIComponent(developer) + '&';
+    if (status) url += 'status=' + encodeURIComponent(status) + '&';
+    if (location) url += 'location=' + encodeURIComponent(location) + '&';
+    if (agent) url += 'agent_application=' + encodeURIComponent(agent) + '&';
+    window.location.href = url;
+}
+function clearSubFilters() {
+    const cat = document.getElementById('filterCategory').value;
+    window.location.href = cat ? '/tracker?category=' + encodeURIComponent(cat) : '/tracker';
+}
+
+function toggleHighlights() {
+    const enabled = document.getElementById('enableHighlight').checked;
+    document.querySelectorAll('.project-row').forEach(row => {
+        row.classList.remove('row-completed','row-progress','row-uat','row-awaiting','row-hold','row-notstarted');
+        if (row.dataset.overdue === '1') return;
+        if (!enabled) return;
+        const s = (row.dataset.status||'').toLowerCase();
+        if (s.includes('completed')||s.includes('complete')) row.classList.add('row-completed');
+        else if (s.includes('progress')||s.includes('development')) row.classList.add('row-progress');
+        else if (s.includes('uat')) row.classList.add('row-uat');
+        else if (s.includes('await')||s.includes('hold')) row.classList.add('row-awaiting');
+        else if (s.includes('not started')) row.classList.add('row-notstarted');
+    });
+}
+
+async function showViewModal(id) {
+    const res = await fetch('/get_project/' + id);
+    const data = await res.json();
+    const fields = [
+        {key:'category',label:'Category'},{key:'project_name',label:'Project Name'},
+        {key:'activity_name',label:'Activity Name'},{key:'status',label:'Status'},
+        {key:'developer',label:'Developer(s)'},{key:'external_team',label:'External Team'},
+        {key:'agent_application',label:'Agent / Application'},{key:'location',label:'Location'},
+        {key:'priority',label:'Priority'},{key:'dept',label:'Department'},
+        {key:'user',label:'Business User'},{key:'start_date',label:'Start Date'},
+        {key:'end_date',label:'End Date'},
+        {key:'comments',label:'Comments',full:true},{key:'url',label:'URL',full:true},
+        {key:'attachment_path',label:'Attachment',full:true}
+    ];
+    let html='', delay=0;
+    fields.forEach(f => {
+        let val = data[f.key] || '—';
+        if (f.key==='attachment_path' && data[f.key])
+            val = `<a href="${data[f.key]}" target="_blank" style="color:#4f46e5;font-weight:600;font-size:1.05rem;">View / Download File</a>`;
+        if (f.key==='url' && data[f.key])
+            val = `<a href="${data[f.key]}" target="_blank" style="color:#4f46e5;">${data[f.key]}</a>`;
+        if (f.key==='end_date' && data.is_overdue)
+            val = `<span style="color:#b91c1c;font-weight:700;">${val} (OVERDUE)</span>`;
+        html += `<div class="view-field ${f.full?'full-width':''}" style="animation-delay:${delay}s">
+            <div class="view-label">${f.label}</div>
+            <div class="view-value">${val}</div>
+        </div>`;
+        delay += 0.03;
+    });
+    document.getElementById('viewContent').innerHTML = html;
+    M.Modal.getInstance(document.getElementById('viewModal')).open();
+}
+
+async function showEditModal(id) {
+    const res = await fetch('/get_project/' + id);
+    const data = await res.json();
+    document.getElementById('editForm').action = '/update/' + id;
+    document.getElementById('editContent').innerHTML = `
+        <div class="row">
+            <div class="input-field col s12 m4">
+                <select name="category" class="browser-default">
+                    <option value="GEN AI" ${data.category==='GEN AI'?'selected':''}>GEN AI</option>
+                    <option value="CV" ${data.category==='CV'?'selected':''}>CV</option>
+                </select>
+            </div>
+            <div class="input-field col s12 m4">
+                <input name="project_name" type="text" value="${data.project_name||''}" class="validate" required>
+                <label class="active">Project Name</label>
+            </div>
+            <div class="input-field col s12 m4">
+                <input name="activity_name" type="text" value="${data.activity_name||''}" class="validate">
+                <label class="active">Activity Name</label>
+            </div>
+            <div class="input-field col s12 m6">
+                <input name="developer" type="text" value="${data.developer||''}" class="validate">
+                <label class="active">Developer(s)</label>
+            </div>
+            <div class="input-field col s12 m6">
+                <input name="external_team" type="text" value="${data.external_team||''}" class="validate">
+                <label class="active">External Team Members</label>
+            </div>
+            <div class="input-field col s12 m6">
+                <input name="user" type="text" value="${data.user||''}" class="validate">
+                <label class="active">Business User</label>
+            </div>
+            <div class="input-field col s12 m4">
+                <select name="agent_application" class="browser-default">
+                    <option value="Agent" ${data.agent_application==='Agent'?'selected':''}>Agent</option>
+                    <option value="Application" ${data.agent_application==='Application'?'selected':''}>Application</option>
+                    <option value="Bot" ${data.agent_application==='Bot'?'selected':''}>Bot</option>
+                    <option value="Dashboard" ${data.agent_application==='Dashboard'?'selected':''}>Dashboard</option>
+                    <option value="Other" ${data.agent_application==='Other'?'selected':''}>Other</option>
+                </select>
+            </div>
+            <div class="input-field col s12 m4">
+                <select name="location" class="browser-default">
+                    <option value="PEW" ${data.location==='PEW'?'selected':''}>PEW</option>
+                    <option value="TLG" ${data.location==='TLG'?'selected':''}>TLG</option>
+                    <option value="HZW" ${data.location==='HZW'?'selected':''}>HZW</option>
+                    <option value="CBE" ${data.location==='CBE'?'selected':''}>CBE</option>
+                    <option value="BLG" ${data.location==='BLG'?'selected':''}>BLG</option>
+                    <option value="VZW" ${data.location==='VZW'?'selected':''}>VZW</option>
+                    <option value="SHBD" ${data.location==='SHBD'?'selected':''}>SHBD</option>
+                </select>
+            </div>
+            <div class="input-field col s12 m4">
+                <select name="status" class="browser-default">
+                    <option value="Not Started" ${data.status==='Not Started'?'selected':''}>Not Started</option>
+                    <option value="Work in Progress" ${data.status==='Work in Progress'?'selected':''}>Work in Progress</option>
+                    <option value="Under Development" ${data.status==='Under Development'?'selected':''}>Under Development</option>
+                    <option value="Under UAT" ${data.status==='Under UAT'?'selected':''}>Under UAT</option>
+                    <option value="Awaiting" ${data.status==='Awaiting'?'selected':''}>Awaiting</option>
+                    <option value="On Hold" ${data.status==='On Hold'?'selected':''}>On Hold</option>
+                    <option value="Completed" ${data.status==='Completed'?'selected':''}>Completed</option>
+                </select>
+            </div>
+            <div class="input-field col s12 m4">
+                <input name="priority" type="text" value="${data.priority||''}" class="validate">
+                <label class="active">Priority</label>
+            </div>
+            <div class="input-field col s12 m4">
+                <input name="dept" type="text" value="${data.dept||''}" class="validate">
+                <label class="active">Department</label>
+            </div>
+            <div class="input-field col s12 m4">
+                <input name="start_date" type="date" value="${data.start_date||''}" class="validate">
+                <label class="active">Start Date</label>
+            </div>
+            <div class="input-field col s12 m4">
+                <input name="end_date" type="date" value="${data.end_date||''}" class="validate">
+                <label class="active">End Date</label>
+            </div>
+            <div class="input-field col s12">
+                <textarea name="comments" class="materialize-textarea">${data.comments||''}</textarea>
+                <label class="active">Comments</label>
+            </div>
+            <div class="input-field col s12">
+                <input name="url" type="text" value="${data.url||''}" class="validate">
+                <label class="active">URL</label>
+            </div>
+        </div>`;
+    setTimeout(() => { M.updateTextFields(); }, 80);
+    M.Modal.getInstance(document.getElementById('editModal')).open();
+}
+</script>
+</body>
+</html>

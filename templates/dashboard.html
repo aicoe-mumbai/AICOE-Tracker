@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% block title %}Executive Dashboard{% endblock %}
+{% block page_title %}Executive Dashboard{% endblock %}
+{% block page_sub %}Portfolio performance at a glance{% endblock %}
+{% block head %}
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<style>
+  .dash { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; }
+  .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c12 { grid-column: 1 / -1; }
+  @media (max-width: 1280px) { .c3 { grid-column: span 6; } .c4, .c5 { grid-column: span 6; } .c7, .c8 { grid-column: 1 / -1; } }
+  @media (max-width: 860px) { .dash > * { grid-column: 1 / -1 !important; } }
+
+  /* hero */
+  .hero { grid-column: 1 / -1; background: radial-gradient(1200px 300px at 85% -40%, rgba(245,165,36,.22), transparent 60%), linear-gradient(120deg, var(--navy-900) 0%, var(--navy-700) 100%);
+    color: #fff; border-radius: 16px; padding: 22px 26px; position: relative; overflow: hidden; box-shadow: var(--shadow-2); }
+  .hero::after { content: ""; position: absolute; right: -60px; bottom: -80px; width: 280px; height: 280px; border-radius: 50%; border: 40px solid rgba(255,255,255,.04); }
+  .hero .eyebrow { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .hero h1 { margin: 6px 0 8px; font-size: 24px; letter-spacing: -.2px; }
+  .hero .narr { color: #C9D3E8; font-size: 14.5px; line-height: 1.65; max-width: 1050px; position: relative; z-index: 1; }
+  .hero .narr b { color: #fff; } .hero .narr .bad { color: #FFA3A3; } .hero .narr .warn { color: #FFD27A; } .hero .narr .good { color: #7EE2B6; }
+  .hero .hero-actions { position: absolute; right: 22px; top: 20px; display: flex; gap: 8px; z-index: 2; }
+  .hero .btn { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.16); }
+  .hero .btn:hover { background: rgba(255,255,255,.18); color: #fff; }
+
+  /* KPI */
+  .kpis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; }
+  @media (max-width: 1500px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 14px 16px; box-shadow: var(--shadow-1); cursor: pointer; position: relative; overflow: hidden; transition: transform .12s, box-shadow .15s, border-color .15s; }
+  .kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: #C9D3E6; }
+  .kpi .top { display: flex; align-items: center; justify-content: space-between; }
+  .kpi .lbl { font-size: 11px; font-weight: 800; color: var(--ink-3); letter-spacing: .9px; text-transform: uppercase; }
+  .kpi .ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; }
+  .kpi .val { font-size: 30px; font-weight: 800; letter-spacing: -.8px; margin-top: 6px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .kpi .val small { font-size: 15px; color: var(--ink-3); font-weight: 700; letter-spacing: 0; }
+  .kpi .foot { font-size: 12px; color: var(--ink-3); margin-top: 6px; display: flex; align-items: center; gap: 6px; min-height: 18px; }
+  .kpi .bar { height: 5px; border-radius: 6px; background: var(--line-2); margin-top: 8px; overflow: hidden; display: flex; }
+  .kpi .bar i { display: block; height: 100%; }
+  .kpi.alert { border-color: #F5C6C6; background: linear-gradient(180deg, #FFF 0%, #FFF7F7 100%); }
+  .kpi.alert .val { color: var(--red); }
+  .kpi.accent::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); }
+
+  .chart-box { position: relative; height: 260px; }
+  .chart-box.tall { height: 330px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; }
+  .legend .li { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink-2); padding: 2px 6px; border-radius: 6px; }
+  .legend .li:hover { background: var(--navy-50); }
+  .legend .li b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .legend .li.dim { opacity: .35; }
+  .card-h .clickhint { font-size: 11px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 4px; }
+
+  /* attention center */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding: 0 18px; }
+  .tab { background: none; border: 0; padding: 10px 12px; font-weight: 700; font-size: 13px; color: var(--ink-3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; display: flex; gap: 6px; align-items: center; }
+  .tab.on { color: var(--navy-800); border-bottom-color: var(--accent); }
+  .tab .n { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--navy-50); color: var(--navy-700); }
+  .tab.t-red .n { background: var(--red-50); color: var(--red); }
+  .att-list { max-height: 330px; overflow-y: auto; }
+  .att { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 18px; border-bottom: 1px solid var(--line-2); cursor: pointer; }
+  .att:hover { background: #F8FAFD; }
+  .att .t { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .att .p { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .att .d { text-align: right; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .att .d.late { color: var(--red); } .att .d.soon { color: #A86F00; } .att .d.blk { color: #C9631C; }
+
+  /* gantt */
+  .gantt { position: relative; max-height: 480px; overflow: auto; border-top: 1px solid var(--line-2); }
+  .g-head, .g-row { display: grid; grid-template-columns: 260px 1fr; }
+  .g-head { position: sticky; top: 0; background: var(--surface); z-index: 3; border-bottom: 1px solid var(--line); }
+  .g-head .g-lbl { padding: 8px 14px; font-size: 10.5px; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: .9px; }
+  .g-months { position: relative; height: 32px; }
+  .g-month { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); font-size: 11px; color: var(--ink-3); font-weight: 700; padding: 8px 6px; white-space: nowrap; }
+  .g-row { border-bottom: 1px solid var(--line-2); cursor: pointer; }
+  .g-row:hover { background: #F8FAFD; }
+  .g-name { padding: 7px 14px; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 8px; position: sticky; left: 0; background: inherit; }
+  .g-track { position: relative; height: 34px; }
+  .g-grid { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line-2); }
+  .g-bar { position: absolute; top: 9px; height: 16px; border-radius: 6px; overflow: hidden; min-width: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .g-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(0,0,0,.22); }
+  .g-bar span { position: absolute; left: 6px; top: 0; font-size: 10px; line-height: 16px; color: #fff; font-weight: 700; white-space: nowrap; }
+  .g-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); z-index: 2; pointer-events: none; }
+  .g-today.nolbl::before { display: none; }
+  .g-today::before { content: "Today"; position: absolute; top: 2px; left: 4px; font-size: 10px; font-weight: 800; color: var(--accent-600); background: var(--accent-50); padding: 1px 5px; border-radius: 4px; }
+  .g-legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); }
+
+  /* scorecard */
+  .score .tbl td { font-size: 13px; }
+  .mini-prog { display: flex; align-items: center; gap: 8px; min-width: 130px; }
+  .mini-prog .progress { flex: 1; }
+  .mini-prog b { font-size: 12px; width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .sticky-filters { position: sticky; top: calc(var(--topbar) + 8px); z-index: 30; grid-column: 1 / -1; }
+  @media print {
+    .sidebar, .topbar, .footer, .sticky-filters, .hero-actions { display: none !important; }
+    .main { margin: 0 !important; } .content { padding: 0 !important; }
+    .kpi, .card { break-inside: avoid; box-shadow: none !important; }
+    .gantt, .att-list, .tbl-wrap { max-height: none !important; overflow: visible !important; }
+    body { background: #fff; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash">
+  <section class="hero">
+    <div class="hero-actions">
+      <a class="btn btn-sm" id="openTracker" href="{{ url_for('tracker') }}"><i class="material-icons">account_tree</i> Open in Tracker</a>
+      <button class="btn btn-sm" onclick="window.print()"><i class="material-icons">print</i> Print / PDF</button>
+    </div>
+    <div class="eyebrow"><i class="material-icons mi-sm">insights</i> Executive summary · <span id="asOf"></span></div>
+    <h1 id="heroTitle">AICoE Project Portfolio</h1>
+    <div class="narr" id="narrative">Loading portfolio…</div>
+  </section>
+
+  <div class="sticky-filters">
+    <div class="card filterbar" style="margin:0">
+      <div class="fb-row">
+        <span class="fb-label">Category</span>
+        <div class="seg" id="segCategory"></div>
+        <select class="select" id="fProject"><option value="">All projects</option></select>
+        <select class="select" id="fLocation"><option value="">All locations</option></select>
+        <select class="select" id="fDeveloper"><option value="">All developers</option></select>
+        <select class="select" id="fCoordinator"><option value="">All coordinators</option></select>
+        <select class="select" id="fSolution"><option value="">Agent / App type</option></select>
+        <select class="select" id="fPstatus"><option value="">Project status</option>{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select>
+        <button class="btn btn-sm btn-ghost" id="btnReset"><i class="material-icons">restart_alt</i> Reset</button>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section class="card c4">
+    <div class="card-h"><h3>Portfolio Health</h3><span class="clickhint right"><i class="material-icons mi-sm">ads_click</i>click to filter</span></div>
+    <div class="card-b"><div class="chart-box"><canvas id="chHealth"></canvas></div><div class="legend" id="lgHealth"></div></div>
+  </section>
+  <section class="card c4">
+    <div class="card-h"><h3>Project Status Pipeline</h3><span class="clickhint right"><i class="material-icons mi-sm">ads_click</i>click to filter</span></div>
+    <div class="card-b"><div class="chart-box"><canvas id="chPStatus"></canvas></div></div>
+  </section>
+  <section class="card c4">
+    <div class="card-h"><h3>Task Status</h3><span class="clickhint right"><i class="material-icons mi-sm">ads_click</i>click to filter</span></div>
+    <div class="card-b"><div class="chart-box"><canvas id="chTStatus"></canvas></div><div class="legend" id="lgTStatus"></div></div>
+  </section>
+
+  <section class="card c8">
+    <div class="card-h"><h3>Delivery Trend</h3><span class="hint">Tasks by planned end month · completion rate</span><span class="clickhint right"><i class="material-icons mi-sm">ads_click</i>click a month</span></div>
+    <div class="card-b"><div class="chart-box tall"><canvas id="chTrend"></canvas></div></div>
+  </section>
+  <section class="card c4">
+    <div class="card-h"><h3>GEN AI vs CV</h3><span class="hint">Projects by health</span></div>
+    <div class="card-b"><div class="chart-box tall"><canvas id="chCategory"></canvas></div></div>
+  </section>
+
+  <section class="card c8">
+    <div class="card-h"><h3>Team Workload</h3><span class="hint">Open, overdue and completed tasks per developer</span><span class="clickhint right"><i class="material-icons mi-sm">ads_click</i>click a person</span></div>
+    <div class="card-b"><div class="chart-box" id="devBox" style="height:360px"><canvas id="chDev"></canvas></div></div>
+  </section>
+  <section class="card c4">
+    <div class="card-h"><h3>Attention Required</h3></div>
+    <div class="tabs" id="attTabs">
+      <button class="tab t-red on" data-t="overdue">Overdue <span class="n" id="nOver">0</span></button>
+      <button class="tab" data-t="soon">Due ≤ 14d <span class="n" id="nSoon">0</span></button>
+      <button class="tab" data-t="blocked">Blocked <span class="n" id="nBlk">0</span></button>
+    </div>
+    <div class="att-list" id="attList"></div>
+  </section>
+
+  <section class="card c6">
+    <div class="card-h"><h3>Projects by Location</h3><span class="clickhint right"><i class="material-icons mi-sm">ads_click</i>click to filter</span></div>
+    <div class="card-b"><div class="chart-box"><canvas id="chLoc"></canvas></div></div>
+  </section>
+  <section class="card c6">
+    <div class="card-h"><h3>Agent / Application Mix</h3><span class="clickhint right"><i class="material-icons mi-sm">ads_click</i>click to filter</span></div>
+    <div class="card-b"><div class="chart-box"><canvas id="chType"></canvas></div></div>
+  </section>
+
+  <section class="card c12">
+    <div class="card-h"><h3>Portfolio Timeline</h3><span class="hint" id="ganttHint"></span>
+      <div class="tools"><div class="g-legend" id="gLegend"></div>
+        <div class="seg" id="ganttMode"><button class="on" data-m="active">Active</button><button data-m="all">All</button></div></div></div>
+    <div class="gantt" id="gantt"></div>
+  </section>
+
+  <section class="card c12 score">
+    <div class="card-h"><h3>Project Scorecard</h3><span class="hint" id="scoreHint"></span>
+      <div class="tools"><div class="search" style="width:260px"><i class="material-icons">search</i><input class="input" id="scoreQ" placeholder="Find a project…" style="height:32px"></div></div></div>
+    <div class="tbl-wrap" style="max-height:520px"><table class="tbl" id="scoreTbl"></table></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}?v={{ app_version }}"></script>
+{% endblock %}
