@@ -1,0 +1,9 @@
+# Same packages your current server already has - nothing new to download.
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.31
+Werkzeug==3.0.3
+openpyxl==3.1.5
+requests==2.32.3
+# Optional: only for name lookup / people search from the internal ERP employee directory
+pyodbc==5.1.0

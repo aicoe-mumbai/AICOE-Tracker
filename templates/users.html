@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}User Access{% endblock %}
+{% block page_title %}User Access{% endblock %}
+{% block page_sub %}Manage admins and viewers · super admin only{% endblock %}
+{% block head %}
+<style>
+  .ua-grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1100px) { .ua-grid { grid-template-columns: 1fr; } }
+  .role-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .role-card { text-transform: none !important; letter-spacing: 0 !important; font-weight: 400 !important; color: var(--ink) !important; border: 2px solid var(--line); border-radius: 11px; padding: 10px 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .role-card input { display: none; }
+  .role-card b { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .role-card span { font-size: 11.5px; color: var(--ink-3); }
+  .role-card:has(input:checked) { border-color: var(--accent); background: var(--accent-50); }
+  .stat-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .stat { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .stat b { font-size: 24px; display: block; }
+  .stat span { font-size: 11.5px; color: var(--ink-3); font-weight: 700; text-transform: uppercase; letter-spacing: .7px; }
+  .role-sel { border: 1px solid var(--line); border-radius: 8px; height: 30px; padding: 0 8px; background: var(--surface); }
+  .name-in { border: 1px solid transparent; border-radius: 7px; height: 30px; padding: 0 8px; background: transparent; width: 100%; min-width: 140px; }
+  .name-in:hover { border-color: var(--line); }
+  .name-in:focus { border-color: var(--navy-500); outline: none; background: #fff; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>User Access</h1><div class="sub">Add PS numbers of people who can edit (Admin) or only view (Viewer). Super admin: {{ super_admins|join(', ') }}</div></div></div>
+<div class="stat-row" id="stats"></div>
+<div class="ua-grid">
+  <div class="card">
+    <div class="card-h"><h3>Add users</h3></div>
+    <form class="card-b" id="addForm" style="display:flex;flex-direction:column;gap:12px">
+      <div class="field"><label>PS number(s) <span class="req">*</span></label>
+        <textarea class="input" name="ps_list" rows="3" placeholder="20340595&#10;Paste several – separated by comma, space or new line" required></textarea>
+        <div class="help">Name is fetched from the employee directory automatically when available.</div></div>
+      <div class="field"><label>Name (optional, single user)</label><input class="input" name="name" placeholder="Display name"></div>
+      <div class="field"><label>Role</label>
+        <div class="role-cards">
+          <label class="role-card"><input type="radio" name="role" value="admin" checked><b><i class="material-icons mi-sm">edit_note</i>Admin</b><span>Add, edit, delete, import, recycle bin, upload plans</span></label>
+          <label class="role-card"><input type="radio" name="role" value="viewer"><b><i class="material-icons mi-sm">visibility</i>Viewer</b><span>Read-only dashboard, tracker and highlights</span></label>
+        </div></div>
+      <button class="btn btn-accent" type="submit"><i class="material-icons">person_add</i> Add user(s)</button>
+    </form>
+    <div class="card-b" style="border-top:1px solid var(--line);padding-top:14px">
+      <label class="toggle"><input type="checkbox" id="restrict"><span class="tr"></span><b>Restrict login to listed users only</b></label>
+      <div class="help small muted" style="margin-top:6px">Off (default): any employee who signs in can <i>view</i>; only listed Admins can edit. On: people not in this list cannot sign in.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>Users with access</h3><span class="hint" id="cnt"></span>
+      <div class="tools"><div class="search" style="width:240px"><i class="material-icons">search</i><input class="input" id="q" placeholder="Search PS no or name" style="height:32px"></div></div></div>
+    <div class="tbl-wrap" style="max-height:640px"><table class="tbl"><thead><tr><th>User</th><th>PS No</th><th>Name</th><th>Role</th><th>Added by</th><th>Added on</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  let USERS = [];
+  async function load() { const r = await fetch('/api/users'); const d = await r.json(); USERS = d.users; $('#restrict').checked = d.restrict_access; render(); }
+  function render() {
+    const q = $('#q').value.toLowerCase();
+    const list = USERS.filter(u => !q || (u.ps_no + ' ' + (u.name || '')).toLowerCase().includes(q));
+    const admins = USERS.filter(u => u.role === 'admin').length;
+    $('#stats').innerHTML = `<div class="stat"><b>${USERS.length}</b><span>Total users</span></div><div class="stat"><b>${admins}</b><span>Admins</span></div><div class="stat"><b>${USERS.length - admins}</b><span>Viewers</span></div><div class="stat"><b style="color:${$('#restrict').checked ? 'var(--red)' : 'var(--green)'}">${$('#restrict').checked ? 'Restricted' : 'Open'}</b><span>Login mode</span></div>`;
+    $('#cnt').textContent = `${list.length} shown`;
+    $('#rows').innerHTML = list.map(u => `<tr data-id="${u.id}">
+      <td>${avatar(u.name || u.ps_no)}</td><td><b>${esc(u.ps_no)}</b>${u.is_super ? ' <span class="badge amber">Super</span>' : ''}</td>
+      <td><input class="name-in" data-f="name" value="${esc(u.name || '')}" placeholder="Add name"></td>
+      <td>${u.is_super ? '<span class="pill nodot h-completed">Super Admin</span>' : `<select class="role-sel" data-f="role"><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option><option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>Viewer</option></select>`}</td>
+      <td class="small">${esc(u.added_by || '—')}</td><td class="small nowrap">${esc(u.added_at || '—')}</td>
+      <td style="text-align:right">${u.is_super ? '' : `<button class="icon-btn danger" data-del title="Remove access"><i class="material-icons">person_remove</i></button>`}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No users.</td></tr>';
+  }
+  $('#q').addEventListener('input', render);
+  $('#addForm').addEventListener('submit', async e => {
+    e.preventDefault(); const f = e.target;
+    const r = await api('POST', '/api/users', { ps_list: f.elements.ps_list.value, name: f.elements.name.value, role: f.elements.role.value });
+    let msg = `${r.added.length} added`; if (r.skipped.length) msg += ` · ${r.skipped.length} already present`; if (r.invalid.length) msg += ` · invalid: ${r.invalid.join(', ')}`;
+    toast(msg, r.added.length ? 'success' : 'info'); f.reset(); load();
+  });
+  $('#rows').addEventListener('change', async e => {
+    const el = e.target.closest('[data-f]'); if (!el) return; const id = el.closest('tr').dataset.id;
+    await api('PUT', `/api/users/${id}`, { [el.dataset.f]: el.value }); toast('Saved', 'success'); load();
+  });
+  $('#rows').addEventListener('click', async e => {
+    if (!e.target.closest('[data-del]')) return; const id = e.target.closest('tr').dataset.id; const u = USERS.find(x => String(x.id) === id);
+    if (!await confirmBox({ title: 'Remove access?', html: `<b>${esc(u.name || u.ps_no)}</b> (${esc(u.ps_no)}) will lose ${u.role === 'admin' ? 'edit rights' : 'access'}.`, yes: 'Remove', icon: 'person_remove' })) return;
+    await api('DELETE', `/api/users/${id}`); toast('Access removed', 'success'); load();
+  });
+  $('#restrict').addEventListener('change', async e => {
+    if (e.target.checked && !await confirmBox({ title: 'Restrict login?', html: 'Only people in this list (and the super admin) will be able to sign in.', yes: 'Restrict', danger: false, icon: 'lock' })) { e.target.checked = false; return; }
+    await api('POST', '/api/settings', { restrict_access: e.target.checked }); toast(e.target.checked ? 'Login restricted to listed users' : 'Login open to all employees (view only)', 'success'); render();
+  });
+  load();
+})();
+</script>
+{% endblock %}

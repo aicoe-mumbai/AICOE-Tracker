@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in · AICoE ProjectNest</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/material-icons.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<style>
+  body { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; background: #fff; }
+  .brand-side { background: radial-gradient(900px 500px at 110% -10%, rgba(245,165,36,.25), transparent 60%), radial-gradient(700px 500px at -20% 120%, rgba(58,91,168,.45), transparent 60%), linear-gradient(150deg, #0C1A3A 0%, #13254D 55%, #1B3366 100%);
+    color: #fff; padding: 56px 64px; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  .brand-side::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 44px 44px; mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); }
+  .brand-side > * { position: relative; }
+  .b-top { display: flex; align-items: center; gap: 14px; }
+  .b-logo { background: #fff; border-radius: 14px; padding: 12px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.3); display: inline-flex; }
+  .b-logo img { height: 46px; display: block; }
+  .b-top .t { font-size: 20px; font-weight: 800; letter-spacing: .3px; }
+  .b-top .s { font-size: 11px; letter-spacing: 2px; color: #8D9BBB; text-transform: uppercase; }
+  .b-mid { margin-top: auto; margin-bottom: auto; max-width: 520px; }
+  .b-mid .eyebrow { color: var(--accent); font-weight: 800; font-size: 12px; letter-spacing: 2.4px; text-transform: uppercase; }
+  .b-mid h1 { font-size: 40px; line-height: 1.15; margin: 12px 0 16px; letter-spacing: -.6px; }
+  .b-mid h1 span { color: var(--accent); }
+  .b-mid p { color: #AEBBD6; font-size: 15.5px; line-height: 1.6; margin: 0 0 28px; }
+  .feat { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+  .feat .i { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); display: grid; place-items: center; color: var(--accent); flex: 0 0 auto; }
+  .feat b { display: block; font-size: 14px; } .feat span { color: #8D9BBB; font-size: 13px; }
+  .b-foot { color: #6E7DA0; font-size: 12px; }
+  .form-side { display: flex; align-items: center; justify-content: center; padding: 40px; background: var(--bg); }
+  .login-card { width: 100%; max-width: 410px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 36px 34px; box-shadow: 0 20px 60px rgba(14,26,51,.08); }
+  .login-card .logo { height: 42px; margin-bottom: 26px; }
+  .login-card h2 { margin: 0; font-size: 23px; letter-spacing: -.3px; }
+  .login-card .sub { color: var(--ink-3); margin: 6px 0 24px; }
+  .in-wrap { position: relative; }
+  .in-wrap .material-icons { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 19px; }
+  .in-wrap .input { height: 46px; padding-left: 40px; font-size: 14.5px; border-radius: 11px; }
+  .in-wrap .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+  .login-card .field { margin-bottom: 16px; }
+  .submit { width: 100%; height: 46px; font-size: 14.5px; border-radius: 11px; margin-top: 6px; }
+  .err { background: var(--red-50); color: #9E2121; border: 1px solid #F5C6C6; border-radius: 10px; padding: 10px 12px; font-size: 13px; display: flex; gap: 8px; align-items: flex-start; margin-bottom: 18px; }
+  .secure { display: flex; align-items: center; gap: 6px; justify-content: center; color: var(--ink-3); font-size: 12px; margin-top: 20px; }
+  @media (max-width: 900px) { body { grid-template-columns: 1fr; } .brand-side { display: none; } }
+</style>
+</head>
+<body>
+  <section class="brand-side">
+    <div class="b-top"><div class="b-logo"><img src="{{ url_for('static', filename='images/logo.png') }}" alt="AI Centre of Excellence"></div><div><div class="t">ProjectNest</div><div class="s">Project Tracker</div></div></div>
+    <div class="b-mid">
+      <div class="eyebrow">Portfolio intelligence</div>
+      <h1>Every AI initiative.<br><span>One clear view.</span></h1>
+      <p>Track projects from idea to delivery – with tasks, owners, timelines and a dashboard built for decisions.</p>
+      <div class="feat"><div class="i"><i class="material-icons">space_dashboard</i></div><div><b>Executive dashboard</b><span>Health, delivery trend and risks at a glance</span></div></div>
+      <div class="feat"><div class="i"><i class="material-icons">account_tree</i></div><div><b>Project → task tracking</b><span>Coordinators, testers, developers and Plane IDs</span></div></div>
+      <div class="feat"><div class="i"><i class="material-icons">event_note</i></div><div><b>Plans & highlights</b><span>Member-wise plans viewable in the browser</span></div></div>
+    </div>
+    <div class="b-foot">© AICoE</div>
+  </section>
+  <section class="form-side">
+    <form class="login-card" method="post" autocomplete="on">
+      <img class="logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="AI Centre of Excellence" onerror="this.style.display='none'">
+      <h2>Welcome back</h2>
+      <div class="sub">Sign in with your PS number and network password</div>
+      {% if error %}<div class="err"><i class="material-icons mi-sm">error_outline</i><div>{{ error }}</div></div>{% endif %}
+      <div class="field"><label>PS Number</label><div class="in-wrap"><i class="material-icons">badge</i><input class="input" name="username" value="{{ uid or '' }}" placeholder="e.g. 20340595" required autofocus></div></div>
+      <div class="field"><label>Password</label><div class="in-wrap"><i class="material-icons">lock</i><input class="input" type="password" name="password" id="pwd" placeholder="Network password" required>
+        <button type="button" class="icon-btn eye" onclick="const p=document.getElementById('pwd');p.type=p.type==='password'?'text':'password';this.firstChild.textContent=p.type==='password'?'visibility':'visibility_off'"><i class="material-icons">visibility</i></button></div></div>
+      <button class="btn btn-primary submit" id="sub" type="submit"><i class="material-icons">login</i> Sign in</button>
+      <div class="secure"><i class="material-icons mi-sm">verified_user</i>Authenticated via corporate directory</div>
+    </form>
+  </section>
+<script>document.querySelector('form').addEventListener('submit',()=>{const b=document.getElementById('sub');b.disabled=true;b.innerHTML='<i class="material-icons">hourglass_top</i> Signing in…';});</script>
+</body>
+</html>

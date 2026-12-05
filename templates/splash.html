@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AICoE ProjectNest</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/material-icons.css') }}">
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: "Segoe UI", system-ui, sans-serif; color: #fff; overflow: hidden;
+    background: radial-gradient(800px 500px at 80% 0%, rgba(245,165,36,.18), transparent 60%), linear-gradient(150deg, #081329 0%, #13254D 60%, #1B3366 100%); }
+  .mark { background: #fff; border-radius: 20px; padding: 22px 34px; box-shadow: 0 18px 50px rgba(0,0,0,.35); animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+  .mark img { height: 84px; display: block; }
+  h1 { margin: 22px 0 4px; font-size: 34px; letter-spacing: -.4px; animation: rise .7s .12s cubic-bezier(.2,.8,.2,1) both; }
+  .tag { color: #AEBBD6; letter-spacing: 3px; text-transform: uppercase; font-size: 12px; font-weight: 700; animation: rise .7s .24s both; }
+  .hi { margin-top: 26px; color: #fff; font-size: 15px; animation: rise .7s .36s both; } .hi b { color: #F5A524; }
+  .bar { width: 220px; height: 4px; background: rgba(255,255,255,.12); border-radius: 4px; margin-top: 22px; overflow: hidden; animation: rise .5s .4s both; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #F5A524, #FFD27A); border-radius: 4px; animation: load 1.5s .5s ease forwards; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes load { to { width: 100%; } }
+</style>
+</head>
+<body>
+  <div class="mark"><img src="{{ url_for('static', filename='images/logo.png') }}" alt="AI Centre of Excellence"></div>
+  <h1>ProjectNest</h1>
+  <div class="tag">Intelligence · Delivery · Impact</div>
+  <div class="hi">Welcome, <b>{{ my_name }}</b></div>
+  <div class="bar"><i></i></div>
+  <script>setTimeout(function () { location.href = "{{ url_for('dashboard') }}"; }, 2100);</script>
+</body>
+</html>

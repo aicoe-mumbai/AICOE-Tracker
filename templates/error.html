@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}{{ code }}{% endblock %}
+{% block page_title %}{{ 'Access denied' if code == 403 else 'Not found' }}{% endblock %}
+{% block content %}
+<div class="card empty" style="max-width:560px;margin:60px auto;padding:50px">
+  <i class="material-icons" style="font-size:60px;color:var(--accent)">{{ 'lock' if code == 403 else 'travel_explore' }}</i>
+  <h2 style="color:var(--ink);margin:6px 0">{{ code }}</h2>
+  <p>{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard') }}"><i class="material-icons">space_dashboard</i> Back to dashboard</a>
+</div>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}Key Highlights{% endblock %}
+{% block page_title %}Key Highlights{% endblock %}
+{% block page_sub %}Executive snapshot · project plans by member{% endblock %}
+{% block head %}
+<style>
+  .hl-wrap { max-width: 1180px; margin: 0 auto; }
+  .hl-hero { background: linear-gradient(120deg, var(--navy-900), var(--navy-700)); color: #fff; border-radius: 16px; padding: 22px 26px; display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow-2); margin-bottom: 18px; }
+  .hl-hero .big { width: 52px; height: 52px; border-radius: 14px; background: var(--accent); color: var(--navy-900); display: grid; place-items: center; }
+  .hl-hero h1 { margin: 0; font-size: 22px; }
+  .hl-hero p { margin: 2px 0 0; color: #AEBBD6; }
+  .hl-list { display: flex; flex-direction: column; gap: 12px; }
+  .hl-card { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 16px 18px 16px 22px; position: relative; box-shadow: var(--shadow-1); display: flex; gap: 14px; animation: pop .35s ease both; }
+  .hl-card::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--navy-600); }
+  .hl-card:nth-child(3n+2)::before { background: var(--accent); }
+  .hl-card:nth-child(3n+3)::before { background: var(--cat-cv); }
+  .hl-num { width: 30px; height: 30px; border-radius: 9px; background: var(--navy-50); color: var(--navy-700); font-weight: 800; display: grid; place-items: center; flex: 0 0 auto; font-size: 13px; }
+  .hl-text { flex: 1; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; }
+  .hl-date { font-size: 11.5px; color: var(--ink-3); margin-top: 6px; }
+
+  .plan { margin-top: 28px; }
+  .plan-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .plan-head h2 { margin: 0; font-size: 19px; }
+  .members { display: flex; gap: 18px; flex-wrap: wrap; padding: 18px; }
+  .member { display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; width: 96px; text-align: center; border: 0; background: none; padding: 0; }
+  .member .ring { width: 66px; height: 66px; border-radius: 50%; padding: 3px; background: var(--line); transition: transform .15s, background .15s; position: relative; }
+  .member .ring .avatar { width: 100%; height: 100%; font-size: 19px; border: 3px solid #fff; }
+  .member .cnt { position: absolute; right: -2px; top: -2px; background: var(--navy-800); color: #fff; font-size: 11px; font-weight: 800; min-width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; border: 2px solid #fff; padding: 0 5px; }
+  .member:hover .ring { transform: translateY(-2px); background: var(--navy-500); }
+  .member.on .ring { background: linear-gradient(135deg, var(--accent), #FFC861); }
+  .member.on .cnt { background: var(--accent); color: var(--navy-900); }
+  .member .mn { font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.2; max-width: 96px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .member .mp { font-size: 11px; color: var(--ink-3); }
+  .member.me .mp::after { content: " · you"; color: var(--accent-600); font-weight: 700; }
+  .plan-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; padding: 0 18px 18px; }
+  .plan-files .file { cursor: pointer; }
+  .plan-files .file .fi { width: 44px; height: 44px; font-size: 11px; }
+  .plan-sel { padding: 0 18px 12px; display: flex; align-items: center; gap: 12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hl-wrap">
+  <div class="hl-hero">
+    <div class="big"><i class="material-icons mi-lg">auto_awesome</i></div>
+    <div><h1>Key Highlights</h1><p>Executive snapshot · updated for senior reviews</p></div>
+    {% if can_edit %}<button class="btn btn-accent right" onclick="openModal('hlOv')"><i class="material-icons">add</i> Add highlight</button>{% endif %}
+  </div>
+
+  <div class="hl-list">
+    {% for h in highlights %}
+    <div class="hl-card" style="animation-delay: {{ loop.index0 * 0.05 }}s">
+      <div class="hl-num">{{ loop.index }}</div>
+      <div class="grow"><div class="hl-text">{{ h.text | safe }}</div><div class="hl-date">{{ h.created_at.strftime('%d %b %Y, %H:%M') if h.created_at else '' }}</div></div>
+      {% if can_edit %}
+      <form method="post" action="{{ url_for('delete_highlight', id=h.id) }}" onsubmit="return confirm('Delete this highlight?')">
+        <button class="icon-btn danger" title="Delete highlight"><i class="material-icons">delete_outline</i></button>
+      </form>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="card empty"><i class="material-icons">lightbulb</i>No highlights yet.{% if can_edit %} Use “Add highlight” to post the first one.{% endif %}</div>
+    {% endfor %}
+  </div>
+
+  <!-- ===================== PROJECT PLANS ===================== -->
+  <section class="plan">
+    <div class="plan-head">
+      <div style="width:38px;height:38px;border-radius:10px;background:var(--navy-800);color:#fff;display:grid;place-items:center"><i class="material-icons">event_note</i></div>
+      <div><h2>Project Plans</h2><div class="muted small">Member-wise plans · Word, Excel, PDF, PowerPoint, images and more – open them right here</div></div>
+      {% if can_edit %}<button class="btn btn-primary right" onclick="openModal('planOv')"><i class="material-icons">upload</i> Upload my plan</button>{% endif %}
+    </div>
+    <div class="card">
+      <div class="members" id="members"><div class="muted">Loading…</div></div>
+      <div id="planDetail"></div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="hlOv">
+  <form class="modal" method="post" action="{{ url_for('add_highlight') }}">
+    <div class="modal-h"><div class="ico accent"><i class="material-icons">auto_awesome</i></div><div><h3>Add Highlight</h3><div class="sub">Plain text or simple HTML (e.g. &lt;b&gt;bold&lt;/b&gt;)</div></div>
+      <button type="button" class="icon-btn x" data-close><i class="material-icons">close</i></button></div>
+    <div class="modal-b"><textarea class="input" name="text" rows="6" required placeholder="e.g. Invoice Validation went live at PEW – 40% faster processing"></textarea></div>
+    <div class="modal-f"><button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary"><i class="material-icons">check</i> Add to highlights</button></div>
+  </form>
+</div>
+
+<div class="overlay" id="planOv">
+  <form class="modal sm" id="planForm">
+    <div class="modal-h"><div class="ico"><i class="material-icons">upload_file</i></div><div><h3>Upload project plan</h3><div class="sub">Shown under your name ({{ my_name }})</div></div>
+      <button type="button" class="icon-btn x" data-close><i class="material-icons">close</i></button></div>
+    <div class="modal-b">
+      <div class="field" style="margin-bottom:12px"><label>Title (optional)</label><input class="input" name="title" placeholder="e.g. Q1 2027 plan"></div>
+      <div class="dropzone" id="plDrop"><i class="material-icons">cloud_upload</i>Drop files or click to browse<div class="small">Multiple files allowed</div><div class="list"></div></div>
+      <input type="file" id="plFiles" multiple hidden>
+    </div>
+    <div class="modal-f"><button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit"><i class="material-icons">upload</i> Upload</button></div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  let MEMBERS = [], ME = '', SEL = null;
+  async function load() {
+    const r = await fetch('/api/plans'); const d = await r.json();
+    MEMBERS = d.members; ME = d.me;
+    if (!SEL || !MEMBERS.some(m => m.ps_no === SEL)) SEL = (MEMBERS.find(m => m.ps_no === ME) || MEMBERS[0] || {}).ps_no || null;
+    render();
+  }
+  function render() {
+    $('#members').innerHTML = MEMBERS.length ? MEMBERS.map(m => `<button class="member ${m.ps_no === SEL ? 'on' : ''} ${m.ps_no === ME ? 'me' : ''}" data-ps="${esc(m.ps_no)}" title="${esc(m.name)} (${esc(m.ps_no)})">
+        <span class="ring">${avatar(m.name !== m.ps_no ? m.name : m.ps_no)}<span class="cnt">${m.files.length}</span></span>
+        <span class="mn">${esc(m.name)}</span><span class="mp">${esc(m.ps_no)}</span></button>`).join('')
+      : `<div class="empty" style="width:100%"><i class="material-icons">groups</i>No project plans uploaded yet.${window.PN.canEdit ? ' Upload yours – your circle will appear here.' : ''}</div>`;
+    const m = MEMBERS.find(x => x.ps_no === SEL);
+    $('#planDetail').innerHTML = m ? `<div class="plan-sel" style="border-top:1px solid var(--line);padding-top:14px">${avatar(m.name, '')}<div><b>${esc(m.name)}</b><div class="small muted">${m.files.length} file(s) · last upload ${esc(m.last || '')}</div></div></div>
+      <div class="plan-files">${m.files.map(f => `<div class="file" data-fid="${f.id}">${fileIcon(f.ext)}<div class="grow"><div class="fn" title="${esc(f.name)}">${esc(f.title || f.name)}</div><div class="fm">${f.title ? esc(f.name) + ' · ' : ''}${fmtSize(f.size)} · ${esc(f.uploaded_at)}</div></div>
+        <button class="icon-btn" data-a="view" title="Open"><i class="material-icons">visibility</i></button>
+        <a class="icon-btn" href="${f.download_url}" title="Download" onclick="event.stopPropagation()"><i class="material-icons">download</i></a>
+        ${f.can_delete ? `<button class="icon-btn danger" data-a="del" title="Delete"><i class="material-icons">delete_outline</i></button>` : ''}</div>`).join('')}</div>` : '';
+  }
+  $('#members').addEventListener('click', e => { const b = e.target.closest('.member'); if (b) { SEL = b.dataset.ps; render(); } });
+  $('#planDetail').addEventListener('click', async e => {
+    const card = e.target.closest('.file'); if (!card) return;
+    const m = MEMBERS.find(x => x.ps_no === SEL); const f = m.files.find(x => String(x.id) === card.dataset.fid);
+    const a = e.target.closest('[data-a]');
+    if (a && a.dataset.a === 'del') {
+      e.stopPropagation();
+      if (!await confirmBox({ title: 'Delete this file?', html: `"<b>${esc(f.name)}</b>" will be permanently deleted.` })) return;
+      await api('DELETE', `/api/plans/${f.id}`); toast('File deleted', 'success'); load(); return;
+    }
+    openViewer(f);
+  });
+  if ($('#planForm')) {
+    const dz = dropzone($('#plDrop'), $('#plFiles'));
+    $('#planForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const files = Array.from($('#plFiles').files); if (!files.length) { toast('Choose at least one file', 'error'); return; }
+      const fd = new FormData(); fd.append('title', e.target.elements.title.value); files.forEach(f => fd.append('files', f));
+      const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+      try { const r = await api('POST', '/api/plans', fd); toast(`${r.saved} file(s) uploaded` + (r.rejected.length ? ` · rejected: ${r.rejected.join(', ')}` : ''), 'success'); closeModal('planOv'); e.target.reset(); dz.reset(); SEL = window.PN.me; load(); }
+      catch (x) {} finally { btn.disabled = false; }
+    });
+  }
+  load();
+})();
+</script>
+{% endblock %}

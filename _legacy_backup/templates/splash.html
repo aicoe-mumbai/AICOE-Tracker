@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AICoE</title>
+    <style>
+        body {
+            margin: 0; min-height: 100vh;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            font-family: 'Segoe UI', sans-serif; color: white; overflow: hidden;
+        }
+        .logo { height: 72px; margin-bottom: 1.5rem; opacity: 0; animation: fadeIn 1s ease forwards; }
+        h1 {
+            font-size: 2.4rem; font-weight: 800; margin: 0;
+            background: linear-gradient(90deg, #67e8f9, #a78bfa, #f472b6);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            opacity: 0; animation: fadeIn 1s ease 0.3s forwards;
+        }
+        .tagline {
+            margin-top: 0.8rem; font-size: 1.1rem; color: #94a3b8;
+            opacity: 0; animation: fadeIn 1s ease 0.6s forwards;
+        }
+        .bar {
+            width: 180px; height: 4px; background: rgba(255,255,255,0.15);
+            border-radius: 4px; margin-top: 2rem; overflow: hidden;
+            opacity: 0; animation: fadeIn 0.5s ease 0.9s forwards;
+        }
+        .bar-fill {
+            height: 100%; width: 0; background: linear-gradient(90deg, #67e8f9, #a78bfa);
+            animation: load 2.4s ease 1s forwards;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+        @keyframes load { to { width: 100%; } }
+    </style>
+</head>
+<body>
+    <img src="{{ url_for('static', filename='images/logo.png') }}" class="logo" alt="AICoE" onerror="this.style.display='none'">
+    <h1>AICoE ProjectNest</h1>
+    <div class="tagline">Intelligence. Delivery. Impact.</div>
+    <div class="bar"><div class="bar-fill"></div></div>
+    <script>
+        setTimeout(function() {
+            window.location.href = "{{ url_for('dashboard') }}";
+        }, 3200);
+    </script>
+</body>
+</html>

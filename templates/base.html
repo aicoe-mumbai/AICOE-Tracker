@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ProjectNest{% endblock %} · AICoE</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}"><rect width='32' height='32' rx='8' fill='%23F5A524'/><path d='M9 22V10h3l4 6 4-6h3v12h-3v-7l-4 6-4-6v7z' fill='%230C1A3A'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/material-icons.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ app_version }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<script>try{if(localStorage.getItem('pn_sb_mini')==='1')document.body.classList.add('sb-mini')}catch(e){}</script>
+<div class="app">
+  <aside class="sidebar">
+    <a class="sb-brand" href="{{ url_for('dashboard') }}" title="AICoE ProjectNest">
+      <img class="sb-logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="AI Centre of Excellence">
+      <img class="sb-logo-mini" src="{{ url_for('static', filename='images/logo-mark.png') }}" alt="AICoE">
+    </a>
+    <div class="sb-appname">ProjectNest</div>
+
+    <div class="sb-section">Portfolio</div>
+    <nav class="sb-nav">
+      <a class="sb-link {% if active=='dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}" title="Executive Dashboard">
+        <i class="material-icons">space_dashboard</i><span class="lbl">Executive Dashboard</span></a>
+      <a class="sb-link {% if active=='tracker' %}active{% endif %}" href="{{ url_for('tracker') }}" title="Project Tracker">
+        <i class="material-icons">account_tree</i><span class="lbl">Project Tracker</span></a>
+      <a class="sb-link {% if active=='highlights' %}active{% endif %}" href="{{ url_for('highlights') }}" title="Key Highlights & Plans">
+        <i class="material-icons">auto_awesome</i><span class="lbl">Key Highlights</span></a>
+    </nav>
+
+    {% if can_edit %}
+    <div class="sb-section">Administration</div>
+    <nav class="sb-nav">
+      <a class="sb-link {% if active=='recycle' %}active{% endif %}" href="{{ url_for('recycle_bin') }}" title="Recycle Bin">
+        <i class="material-icons">delete_sweep</i><span class="lbl">Recycle Bin</span></a>
+      {% if is_super %}
+      <a class="sb-link {% if active=='access' %}active{% endif %}" href="{{ url_for('access_page') }}" title="User Access">
+        <i class="material-icons">admin_panel_settings</i><span class="lbl">User Access</span><span class="tag">Super</span></a>
+      {% endif %}
+    </nav>
+    {% endif %}
+
+    <div class="sb-foot">
+      <div class="sb-user">
+        <span class="avatar" data-avatar="{{ my_name }}">{{ (my_name or '?')[:2] }}</span>
+        <div class="sb-meta" style="min-width:0">
+          <div class="nm" title="{{ my_name }} ({{ me }})">{{ my_name }}</div>
+          <div class="rl">{{ {'super':'Super Admin','admin':'Admin','viewer':'Viewer','guest':'Viewer'}.get(my_role, 'Viewer') }}</div>
+        </div>
+        <button class="sb-collapse" id="sbToggle" title="Collapse sidebar"><i class="material-icons">first_page</i></button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="sbMobile" style="display:none"><i class="material-icons">menu</i></button>
+      <div>
+        <div class="page-title">{% block page_title %}{% endblock %}</div>
+        <div class="page-sub">{% block page_sub %}{% endblock %}</div>
+      </div>
+      <div class="right">
+        <span class="today-chip"><i class="material-icons mi-sm">event</i><span id="todayChip"></span></span>
+        <a class="btn btn-sm btn-ghost" href="{{ url_for('logout') }}" title="Sign out"><i class="material-icons">logout</i> Sign out</a>
+      </div>
+    </header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="flash {{ 'error' if cat=='error' else 'success' }}"><i class="material-icons">{{ 'error_outline' if cat=='error' else 'check_circle' }}</i>{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer"><span>AICoE ProjectNest v{{ app_version }}</span><span>© AICoE</span></footer>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<!-- generic confirm modal -->
+<div class="overlay" id="confirmOv">
+  <div class="modal sm">
+    <div class="modal-h"><div class="ico danger" id="cfIco"><i class="material-icons">delete_outline</i></div><div><h3 id="cfTitle">Are you sure?</h3></div></div>
+    <div class="modal-b" id="cfBody"></div>
+    <div class="modal-f"><button class="btn" data-cf="no">Cancel</button><button class="btn btn-danger" data-cf="yes" id="cfYes">Delete</button></div>
+  </div>
+</div>
+<!-- file viewer -->
+<div class="overlay" id="viewerOv">
+  <div class="modal xl">
+    <div class="modal-h">
+      <div class="ico accent"><i class="material-icons">description</i></div>
+      <div style="min-width:0"><h3 id="vwTitle" class="trunc" style="max-width:60vw"></h3><div class="sub" id="vwSub"></div></div>
+      <a class="btn btn-sm right" id="vwDownload" href="#"><i class="material-icons">download</i> Download</a>
+      <a class="btn btn-sm" id="vwNewTab" href="#" target="_blank"><i class="material-icons">open_in_new</i> New tab</a>
+      <button class="icon-btn" data-close><i class="material-icons">close</i></button>
+    </div>
+    <iframe id="vwFrame" style="flex:1;border:0;width:100%;border-radius:0 0 16px 16px;background:#EEF1F6"></iframe>
+  </div>
+</div>
+
+<script>window.PN = { me: "{{ me or '' }}", canEdit: {{ 'true' if can_edit else 'false' }}, isSuper: {{ 'true' if is_super else 'false' }} };</script>
+<script src="{{ url_for('static', filename='js/common.js') }}?v={{ app_version }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

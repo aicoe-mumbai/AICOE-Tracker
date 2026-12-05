@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ f.original_name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/material-icons.css') }}">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #0E1A33; background: #EEF1F6; }
+  .wrap { height: 100%; display: flex; flex-direction: column; }
+  .stage { flex: 1; overflow: auto; display: flex; justify-content: center; }
+  iframe.pdf, .media { width: 100%; height: 100%; border: 0; background: #525659; }
+  .media { display: grid; place-items: center; background: #0C1A3A; }
+  .media img, .media video { max-width: 100%; max-height: 100%; }
+  .page { background: #fff; max-width: 900px; width: 100%; margin: 24px; padding: 48px 56px; box-shadow: 0 4px 18px rgba(14,26,51,.12); border-radius: 6px; line-height: 1.6; font-size: 14.5px; height: fit-content; }
+  .page h1 { font-size: 26px; color: #13254D; } .page h2 { font-size: 21px; color: #13254D; } .page h3 { font-size: 17px; color: #1B3366; }
+  .page p { margin: 0 0 8px; } .pv-gap { height: 6px; } .pv-li { padding-left: 18px; }
+  .pv-img { color: #8592AB; font-style: italic; font-size: 12px; }
+  .pv-tbl-wrap { overflow: auto; margin: 10px 0 14px; }
+  table { border-collapse: collapse; font-size: 13px; }
+  td, th { border: 1px solid #D9DEE7; padding: 5px 9px; vertical-align: top; }
+  .sheets { width: 100%; display: flex; flex-direction: column; }
+  .tabs { display: flex; gap: 2px; padding: 8px 12px 0; background: #E4EAF6; position: sticky; top: 0; z-index: 2; overflow-x: auto; }
+  .tabs button { border: 0; padding: 8px 16px; border-radius: 8px 8px 0 0; background: #C9D3E6; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .tabs button.on { background: #fff; color: #13254D; box-shadow: inset 0 3px 0 #F5A524; }
+  .sheet { display: none; overflow: auto; background: #fff; flex: 1; }
+  .sheet.on { display: block; }
+  .sheet table { font-size: 12.5px; }
+  .sheet td { white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+  .sheet td.rn, .sheet th { background: #F2F4F8; color: #8592AB; font-weight: 600; text-align: center; position: sticky; }
+  .sheet th { top: 0; z-index: 1; } .sheet td.rn { left: 0; }
+  .sheet tr:nth-child(2) td:not(.rn) { font-weight: 700; background: #F7F9FC; }
+  .trunc { padding: 10px 16px; color: #A86F00; background: #FFF5DF; font-size: 12.5px; }
+  .slides { width: 100%; max-width: 980px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .slide { background: #fff; border-radius: 8px; box-shadow: 0 4px 18px rgba(14,26,51,.12); aspect-ratio: 16/9; padding: 34px 44px; position: relative; overflow: auto; border-top: 5px solid #13254D; }
+  .slide .no { position: absolute; right: 16px; bottom: 12px; font-size: 12px; color: #8592AB; font-weight: 700; }
+  .slide h2 { margin: 0 0 14px; color: #13254D; font-size: 24px; }
+  .slide li { margin-bottom: 6px; font-size: 15px; }
+  pre { white-space: pre-wrap; word-break: break-word; font-family: Consolas, "Courier New", monospace; font-size: 13px; }
+  .none { margin: auto; text-align: center; background: #fff; padding: 40px 48px; border-radius: 14px; box-shadow: 0 4px 18px rgba(14,26,51,.1); max-width: 520px; }
+  .none .material-icons { font-size: 54px; color: #C3CBD9; }
+  .none a { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; background: #13254D; color: #fff; padding: 10px 18px; border-radius: 9px; text-decoration: none; font-weight: 600; }
+  .note { font-size: 11.5px; color: #8592AB; text-align: center; padding: 6px; background: #F7F9FC; border-top: 1px solid #E3E8F0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+{% set k = preview.kind %}
+{% if k == 'pdf' %}
+  <iframe class="pdf" src="{{ raw_url }}"></iframe>
+{% elif k == 'image' %}
+  <div class="media"><img src="{{ raw_url }}" alt="{{ f.original_name }}"></div>
+{% elif k == 'video' %}
+  <div class="media"><video src="{{ raw_url }}" controls autoplay></video></div>
+{% elif k == 'audio' %}
+  <div class="media"><audio src="{{ raw_url }}" controls></audio></div>
+{% elif k == 'html' %}
+  <div class="stage"><div class="page">{{ preview.html | safe }}</div></div>
+  <div class="note">Simplified preview – formatting, images and layout may differ from Word. Download for the original.</div>
+{% elif k == 'sheets' %}
+  <div class="stage"><div class="sheets">
+    {% if preview.sheets|length > 1 %}<div class="tabs">{% for s in preview.sheets %}<button class="{{ 'on' if loop.first }}" onclick="tab({{ loop.index0 }})">{{ s.name }}</button>{% endfor %}</div>{% endif %}
+    {% for s in preview.sheets %}
+    <div class="sheet {{ 'on' if loop.first }}">
+      {% if s.truncated %}<div class="trunc">Showing the first 1,000 rows – download the file to see everything.</div>{% endif %}
+      {% if s.rows %}
+      <table><tr><th></th>{% for c in s.rows[0] %}<th>{{ loop.index }}</th>{% endfor %}</tr>
+        {% for r in s.rows %}<tr><td class="rn">{{ loop.index }}</td>{% for c in r %}<td title="{{ c }}">{{ c }}</td>{% endfor %}</tr>{% endfor %}</table>
+      {% else %}<div class="trunc">This sheet is empty.</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div></div>
+  <script>function tab(i){document.querySelectorAll('.tabs button').forEach((b,j)=>b.classList.toggle('on',i===j));document.querySelectorAll('.sheet').forEach((s,j)=>s.classList.toggle('on',i===j));}</script>
+{% elif k == 'slides' %}
+  <div class="stage"><div class="slides">
+    {% for s in preview.slides %}
+    <div class="slide"><h2>{{ s.title or ('Slide ' ~ loop.index) }}</h2>{% if s.body %}<ul>{% for b in s.body %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}<span class="no">{{ loop.index }} / {{ preview.slides|length }}</span></div>
+    {% else %}<div class="slide"><h2>No text found in this presentation</h2></div>{% endfor %}
+  </div></div>
+  <div class="note">Text-only preview of slides – download for full design, images and animations.</div>
+{% elif k == 'text' %}
+  <div class="stage"><div class="page"><pre>{{ preview.text }}</pre></div></div>
+{% else %}
+  <div class="stage"><div class="none"><i class="material-icons">insert_drive_file</i><h3>{{ f.original_name }}</h3><p style="color:#44526E">{{ preview.reason }}</p>
+    <a href="{{ download_url }}"><i class="material-icons">download</i> Download file</a></div></div>
+{% endif %}
+</div>
+</body>
+</html>

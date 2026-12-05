@@ -1,0 +1,273 @@
+{% extends 'base.html' %}
+{% block title %}Project Tracker{% endblock %}
+{% block page_title %}Project Tracker{% endblock %}
+{% block page_sub %}All projects and their tasks{% endblock %}
+{% block head %}
+<style>
+  /* ---------- toolbar ---------- */
+  .tb { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .tb .search { flex: 1.5 1 190px; max-width: 320px; }
+  .tb .search .input { height: 40px; border-radius: 10px; }
+  .tb .select { flex: 1 1 130px; width: auto; min-width: 120px; max-width: 200px; height: 40px; border-radius: 10px; }
+  .tb .seg, .tb .btn { flex: 0 0 auto; }
+  .tb .seg button { padding: 8px 14px; }
+  .more-btn.on { border-color: var(--navy-500); color: var(--navy-700); background: var(--navy-50); }
+  .more-btn .n { background: var(--accent); color: var(--navy-900); border-radius: 10px; font-size: 11px; padding: 0 6px; }
+  .more-panel { display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .more-panel.open { display: flex; }
+  .more-panel .select { width: auto; min-width: 160px; height: 36px; }
+  .count-line { color: var(--ink-3); font-size: 13px; margin: 4px 2px 12px; }
+  .count-line b { color: var(--ink); }
+
+  /* ---------- project cards ---------- */
+  .plist { display: flex; flex-direction: column; gap: 10px; }
+  .prj { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; transition: box-shadow .15s, border-color .15s; }
+  .prj:hover { border-color: #CBD3E1; box-shadow: var(--shadow-2); }
+  .prj.open { border-color: #BFCBE2; box-shadow: var(--shadow-2); }
+  .prj.flash-new { animation: flashNew 1.6s ease; }
+  @keyframes flashNew { 0% { box-shadow: 0 0 0 4px rgba(245,165,36,.6); } 100% { box-shadow: none; } }
+  .prow { display: flex; align-items: center; gap: 16px; padding: 14px 16px; cursor: pointer; }
+  .chev { color: var(--ink-3); transition: transform .2s; flex: 0 0 auto; }
+  .prj.open .chev { transform: rotate(90deg); color: var(--navy-700); }
+  .pmain { flex: 1; min-width: 0; }
+  .pname { font-weight: 700; font-size: 15px; color: var(--ink); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .psub { font-size: 12.5px; color: var(--ink-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .late { color: var(--red); font-weight: 700; font-size: 11.5px; background: var(--red-50); padding: 2px 8px; border-radius: 10px; }
+  .pstat { flex: 0 0 160px; }
+  .pprog { flex: 0 0 150px; }
+  .pprog .lbl { font-size: 12px; color: var(--ink-3); margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .pprog .lbl b { color: var(--ink); }
+  .pact { flex: 0 0 auto; display: flex; gap: 6px; align-items: center; position: relative; }
+  .btn-task { height: 32px; padding: 0 12px; border-radius: 8px; background: var(--accent-50); color: var(--accent-600); border: 1px solid var(--accent-100); font-weight: 700; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .btn-task:hover { background: var(--accent); color: var(--navy-900); }
+  .menu { position: absolute; right: 0; top: 38px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-3); min-width: 180px; padding: 6px; z-index: 20; display: none; }
+  .menu.open { display: block; }
+  .menu button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; background: none; border-radius: 7px; cursor: pointer; font-weight: 500; color: var(--ink-2); text-align: left; }
+  .menu button:hover { background: var(--navy-50); color: var(--ink); }
+  .menu button.danger { color: var(--red); }
+  .menu button.danger:hover { background: var(--red-50); }
+
+  /* ---------- tasks ---------- */
+  .ptasks { display: none; border-top: 1px solid var(--line); padding: 12px 16px 16px 46px; background: #FAFBFD; border-radius: 0 0 12px 12px; }
+  .prj.open .ptasks { display: block; }
+  .ttbl { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .ttbl th { text-align: left; font-size: 11px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .5px; padding: 9px 12px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+  .ttbl td { padding: 10px 12px; border-bottom: 1px solid var(--line-2); font-size: 13px; vertical-align: middle; }
+  .ttbl tr:last-child td { border-bottom: 0; }
+  .ttbl tr.overdue td { background: #FFF7F7; }
+  .ttbl .tn { font-weight: 600; color: var(--ink); cursor: pointer; }
+  .ttbl .tn:hover { color: var(--navy-600); text-decoration: underline; }
+  .ttbl .tc { font-size: 12px; color: var(--ink-3); max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ttbl .ta { white-space: nowrap; text-align: right; }
+  .ttbl .ta .icon-btn { opacity: .35; transition: opacity .15s; }
+  .ttbl tr:hover .ta .icon-btn, .ttbl .ta .icon-btn.eye { opacity: 1; }
+  .flag { color: #D35400; font-size: 15px !important; vertical-align: -2px; }
+  .plane { font-family: Consolas, "Courier New", monospace; font-size: 12px; background: var(--navy-50); color: var(--navy-700); padding: 2px 6px; border-radius: 5px; }
+  .add-row { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--accent-600); font-weight: 700; font-size: 13px; cursor: pointer; background: none; border: 0; padding: 4px 0; }
+  .add-row:hover { text-decoration: underline; }
+  .no-tasks { padding: 18px; text-align: center; color: var(--ink-3); background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; }
+
+  details.more summary { cursor: pointer; font-weight: 700; color: var(--navy-600); font-size: 13px; list-style: none; display: inline-flex; align-items: center; gap: 4px; }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more[open] summary .material-icons { transform: rotate(180deg); }
+
+
+  /* ---------- eye button + full-window view ---------- */
+  .icon-btn.eye { color: var(--navy-600); }
+  .icon-btn.eye:hover { background: var(--navy-100); color: var(--navy-800); }
+  #fullOv { padding: 2.5vh 16px; }
+  .modal.fv { max-width: 1240px; min-height: 92vh; max-height: 95vh; overflow: hidden; }
+  .modal.fv.fv-narrow { max-width: 900px; min-height: 0; }
+  .fv-h { padding: 18px 26px 20px; border-radius: 16px 16px 0 0; position: relative; flex: 0 0 auto; }
+  .fv-h.project { background: radial-gradient(700px 200px at 90% -30%, rgba(245,165,36,.25), transparent 60%), linear-gradient(120deg, var(--navy-900), var(--navy-700)); color: #fff; }
+  .fv-h.task { background: var(--navy-50); color: var(--ink); border-bottom: 1px solid var(--line); border-top: 5px solid var(--navy-500); }
+  .fv-h.task.st-band-completed { border-top-color: var(--st-done); } .fv-h.task.st-band-work-in-progress { border-top-color: var(--st-wip); }
+  .fv-h.task.st-band-under-development { border-top-color: var(--st-dev); } .fv-h.task.st-band-under-uat { border-top-color: var(--st-uat); }
+  .fv-h.task.st-band-awaiting { border-top-color: var(--st-awaiting); } .fv-h.task.st-band-on-hold { border-top-color: var(--st-hold); } .fv-h.task.st-band-not-started { border-top-color: var(--st-notstarted); }
+  .fv-h-top { display: flex; align-items: center; gap: 10px; }
+  .fv-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+  .fv-h.project .fv-kicker { color: var(--accent); }
+  .fv-h.task .fv-kicker { color: var(--navy-600); }
+  .fv-h-acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .fv-light { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.18); }
+  .fv-light:hover { background: rgba(255,255,255,.2); color: #fff; border-color: rgba(255,255,255,.3); }
+  .fv-x { color: #C6D0E4; } .fv-x:hover { background: rgba(255,255,255,.12); color: #fff; }
+  .fv-h h2 { margin: 10px 0 10px; font-size: 24px; letter-spacing: -.3px; line-height: 1.25; }
+  .fv-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .fv-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+  .fv-stats > div { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 10px 14px; }
+  .fv-stats b { display: block; font-size: 22px; color: #fff; } .fv-stats b.red { color: #FF9B9B; }
+  .fv-stats span { font-size: 11.5px; color: #AEBBD6; }
+  .fv-stats .progress { margin-top: 6px; background: rgba(255,255,255,.15); height: 5px; }
+  .fv-stats .progress > i { background: var(--accent); }
+  .fv-b { padding: 6px 26px 28px; overflow-y: auto; flex: 1; }
+  .fv-sec { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.3px; color: var(--navy-600); margin: 22px 0 12px; display: flex; align-items: center; gap: 10px; }
+  .fv-sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .fv-sc { display: inline-flex; gap: 6px; flex-wrap: wrap; text-transform: none; letter-spacing: 0; order: 2; }
+  .fv-sec .fv-sc { order: 0; }
+  .fv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .fv-grid.four { grid-template-columns: repeat(4, 1fr); }
+  .fv-f { background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 9px 12px; min-width: 0; }
+  .fv-f.wide { grid-column: 1 / -1; }
+  .fv-f .k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--ink-3); }
+  .fv-f .v { font-weight: 600; color: var(--ink); margin-top: 3px; word-break: break-word; line-height: 1.5; }
+  .fv-task { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; overflow: hidden; background: var(--surface); }
+  .fv-task.is-overdue { border-color: #F2C4C4; }
+  .fv-task-h { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--accent-50); border-bottom: 1px solid var(--accent-100); flex-wrap: wrap; }
+  .fv-task.is-overdue .fv-task-h { background: #FFF1F1; border-bottom-color: #F7D4D4; }
+  .fv-task-h .num { width: 26px; height: 26px; border-radius: 8px; background: var(--navy-800); color: #fff; font-weight: 800; font-size: 12px; display: grid; place-items: center; flex: 0 0 auto; }
+  .fv-task-h .tt { font-weight: 700; font-size: 14.5px; color: var(--ink); }
+  .fv-task-h .acts { margin-left: auto; display: flex; gap: 2px; }
+  .fv-task .fv-grid { padding: 12px 14px 14px; }
+  .fv-files .file { max-width: 720px; }
+  .fv-narrow .fv-b { padding-top: 20px; }
+  @media (max-width: 900px) { .fv-grid, .fv-grid.four, .fv-stats { grid-template-columns: 1fr 1fr; } }
+  @media print {
+    body * { visibility: hidden; } #fullOv, #fullOv * { visibility: visible; }
+    #fullOv { position: absolute; inset: 0; background: #fff; padding: 0; display: block; }
+    .modal.fv { max-height: none; min-height: 0; box-shadow: none; overflow: visible; } .fv-b { overflow: visible; }
+    .fv-h-acts, .dropzone { display: none !important; }
+    .fv-task { break-inside: avoid; }
+    .fv-h.project { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  @media (max-width: 1100px) { .pprog { display: none; } .pstat { flex-basis: 140px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ph">
+  <div><h1>Projects</h1><div class="sub">Click a project to see its tasks</div></div>
+  <div class="actions">
+    <a class="btn" id="btnExport" href="{{ url_for('export') }}"><i class="material-icons">file_download</i> Export</a>
+    {% if can_edit %}
+    <button class="btn" onclick="openModal('importOv')"><i class="material-icons">upload_file</i> Import</button>
+    <button class="btn btn-accent" id="btnNewProject"><i class="material-icons">add</i> New Project</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="tb">
+  <div class="search"><i class="material-icons">search</i><input class="input" id="fQ" placeholder="Search projects or tasks…"></div>
+  <div class="seg" id="segCategory"></div>
+  <select class="select" id="fProject"><option value="">All projects</option></select>
+  <select class="select" id="fPstatus"><option value="">Any status</option>{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select>
+  <select class="select" id="fDeveloper"><option value="">Any developer</option></select>
+  <button class="btn more-btn" id="btnMore"><i class="material-icons">tune</i> More filters <span class="n" id="moreN" style="display:none"></span></button>
+  <button class="btn btn-ghost" id="btnClear" style="display:none"><i class="material-icons">close</i> Clear</button>
+</div>
+<div class="more-panel" id="morePanel">
+  <select class="select" id="fTstatus"><option value="">Task status</option>{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select>
+  <select class="select" id="fCoordinator"><option value="">Coordinator</option></select>
+  <select class="select" id="fLocation"><option value="">Location</option></select>
+  <select class="select" id="fSolution"><option value="">Agent / App type</option></select>
+  <select class="select" id="fPriority"><option value="">Priority</option>{% for p in priorities %}<option>{{ p }}</option>{% endfor %}</select>
+  <select class="select" id="fHealth"><option value="">Health</option><option>On Track</option><option>At Risk</option><option>Delayed</option><option>On Hold</option><option>Not Started</option><option>Completed</option></select>
+  <label class="toggle"><input type="checkbox" id="fOverdue"><span class="tr"></span>Overdue only</label>
+  <select class="select" id="fSort" style="margin-left:auto">
+    <option value="name">Sort: A–Z</option><option value="end">Sort: Due date</option><option value="updated">Sort: Recently updated</option><option value="progress">Sort: Least progress</option>
+  </select>
+</div>
+
+<div class="count-line" id="resultSummary">Loading…</div>
+<div class="plist" id="plist"></div>
+
+<!-- ======================= FULL VIEW (eye) ======================= -->
+<div class="overlay" id="fullOv"><div class="modal fv" id="fullBox"></div></div>
+
+<!-- ======================= PROJECT FORM ======================= -->
+<div class="overlay" id="projectOv">
+  <form class="modal lg" id="projectForm" autocomplete="off">
+    <div class="modal-h"><div class="ico accent"><i class="material-icons">rocket_launch</i></div>
+      <div><h3 id="pfTitle">New Project</h3><div class="sub">Only the project name is required – everything else can be added later</div></div>
+      <button type="button" class="icon-btn x" data-close><i class="material-icons">close</i></button></div>
+    <div class="modal-b">
+      <div class="grid-form">
+        <div class="form-section">Project</div>
+        <div class="field span-2"><label>Project name <span class="req">*</span></label><input class="input" name="name" required maxlength="255"></div>
+        <div class="field"><label>Category <span class="req">*</span></label>
+          <select class="select" name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Status</label><select class="select" name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Start date</label><input class="input" type="date" name="start_date"></div>
+        <div class="field"><label>End date</label><input class="input" type="date" name="end_date"></div>
+
+        <div class="form-section">People</div>
+        <div class="field"><label>Project coordinator</label><div id="ppCoordinator"></div></div>
+        <div class="field"><label>Project tester</label><div id="ppTester"></div></div>
+        <div class="field"><label>User (business)</label><div id="ppUser"></div></div>
+        <div class="field"><label>Department</label><input class="input" name="dept" list="deptList"><datalist id="deptList"></datalist></div>
+        <div class="field"><label>Location</label><select class="select" name="location"><option value="">—</option>{% for l in locations %}<option>{{ l }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Agent / App type</label><select class="select" name="solution_type"><option value="">—</option>{% for s in solution_types %}<option>{{ s }}</option>{% endfor %}</select></div>
+
+        <div class="form-section">Links & files</div>
+        <div class="field span-2"><label>Application URL</label><input class="input" name="url" placeholder="http://server:port/"></div>
+        <div class="field"><label>Git URL</label><input class="input" name="git_url" placeholder="http://gitlab/…"></div>
+        <div class="field span-3"><label>Attachments</label>
+          <div class="dropzone" id="pfDrop"><i class="material-icons">cloud_upload</i>Drop files here or click to browse <span class="muted small">(any type, multiple allowed)</span><div class="list"></div></div>
+          <input type="file" name="attachments" id="pfFiles" multiple hidden>
+          <div id="pfExisting" class="files" style="margin-top:8px"></div>
+        </div>
+        <details class="more span-3" id="pfMore">
+          <summary><i class="material-icons mi-sm">expand_more</i> More details (optional)</summary>
+          <div class="grid-form" style="margin-top:12px">
+            <div class="field span-3"><label>External team members</label><input class="input" name="external_team" placeholder="Vendors / other teams involved"></div>
+            <div class="field span-3"><label>Description / remarks</label><textarea class="input" name="description" rows="3"></textarea></div>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn" id="pfSaveAdd"><i class="material-icons">playlist_add</i> Save & add task</button>
+      <button type="submit" class="btn btn-primary" id="pfSave"><i class="material-icons">check</i> Save project</button>
+    </div>
+  </form>
+</div>
+
+<!-- ======================= TASK FORM ======================= -->
+<div class="overlay" id="taskOv">
+  <form class="modal" id="taskForm" autocomplete="off">
+    <div class="modal-h"><div class="ico"><i class="material-icons">task_alt</i></div>
+      <div><h3 id="tfTitle">Add Task</h3><div class="sub" id="tfSub"></div></div>
+      <button type="button" class="icon-btn x" data-close><i class="material-icons">close</i></button></div>
+    <div class="modal-b">
+      <div class="grid-form">
+        <div class="field span-2"><label>Task name <span class="req">*</span></label><input class="input" name="name" required maxlength="400"></div>
+        <div class="field"><label>Plane ID</label><input class="input" name="plane_id" placeholder="e.g. AICOE-123" maxlength="80"></div>
+        <div class="field"><label>Status</label><select class="select" name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Priority</label><select class="select" name="priority"><option value="">—</option>{% for p in priorities %}<option>{{ p }}</option>{% endfor %}</select></div>
+        <div class="field" id="tfProjectWrap"><label>Project</label><select class="select" name="project_id" id="tfProject"></select></div>
+        <div class="field span-2"><label>Developer(s)</label><div id="ppDev"></div></div>
+        <div class="field"><label>Tester</label><div id="ppTTester"></div></div>
+        <div class="field"><label>Start date</label><input class="input" type="date" name="start_date"></div>
+        <div class="field"><label>End date</label><input class="input" type="date" name="end_date"><div class="help" id="tfDur"></div></div>
+        <div class="field span-3"><label>Comments</label><textarea class="input" name="comments" rows="3"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn" id="tfSaveNext"><i class="material-icons">add</i> Save & add another</button>
+      <button type="submit" class="btn btn-primary" id="tfSave"><i class="material-icons">check</i> Save task</button>
+    </div>
+  </form>
+</div>
+
+<!-- ======================= IMPORT ======================= -->
+<div class="overlay" id="importOv">
+  <form class="modal sm" id="importForm">
+    <div class="modal-h"><div class="ico accent"><i class="material-icons">upload_file</i></div><div><h3>Import from Excel</h3><div class="sub">Projects + Tasks sheets, or old single-sheet format</div></div>
+      <button type="button" class="icon-btn x" data-close><i class="material-icons">close</i></button></div>
+    <div class="modal-b">
+      <p class="small muted" style="margin-top:0">Tasks are added to existing projects when the project name matches (case and punctuation ignored). New projects are created automatically.</p>
+      <a class="btn btn-sm" href="{{ url_for('import_template') }}" style="margin-bottom:12px"><i class="material-icons">description</i> Download template</a>
+      <div class="dropzone" id="imDrop"><i class="material-icons">table_view</i>Choose .xlsx file<div class="list"></div></div>
+      <input type="file" name="excel_file" id="imFile" accept=".xlsx,.xlsm" hidden>
+    </div>
+    <div class="modal-f"><button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit"><i class="material-icons">upload</i> Import</button></div>
+  </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/tracker.js') }}?v={{ app_version }}"></script>
+{% endblock %}

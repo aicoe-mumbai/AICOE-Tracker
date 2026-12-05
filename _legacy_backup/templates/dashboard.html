@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AICoE Executive Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/materialize.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/material-icons.css') }}">
+    <script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+    <style>
+        body { font-family:Segoe UI,sans-serif; background:linear-gradient(135deg,#f0f4ff 0%,#e0f2fe 50%,#fdf2f8 100%); margin:0; min-height:100vh; color:#1e293b; }
+        header { background:linear-gradient(90deg,#4f46e5,#7c3aed); color:white; padding:1rem 2rem; box-shadow:0 8px 25px rgba(79,70,229,0.3); position:sticky; top:0; z-index:100; }
+        .kpi-card { background:white; border-radius:16px; padding:1.3rem 1rem; text-align:center; box-shadow:0 8px 25px rgba(0,0,0,0.06); transition:all 0.3s; border-bottom:5px solid transparent; height:100%; }
+        .kpi-card:hover { transform:translateY(-5px); box-shadow:0 15px 35px rgba(0,0,0,0.1); }
+        .kpi-card h3 { margin:0.3rem 0; font-size:2rem; font-weight:800; }
+        .kpi-card p { margin:0; color:#64748b; font-weight:500; font-size:0.9rem; }
+        .chart-card { background:white; border-radius:18px; padding:1.4rem; box-shadow:0 8px 25px rgba(0,0,0,0.06); margin-bottom:1.4rem; }
+        .btn-highlights { background:linear-gradient(90deg,#ec4899,#8b5cf6)!important; border-radius:50px!important; font-weight:600; }
+        footer { background:#0f172a; color:#94a3b8; text-align:center; padding:1.2rem 0; margin-top:3rem; }
+        select.browser-default { border-radius:10px; height:42px; border:1px solid #cbd5e1; }
+        .primary-filter { background:white; border-radius:14px; padding:1rem 1.2rem; margin-bottom:1.2rem; box-shadow:0 4px 15px rgba(0,0,0,0.05); border-left:5px solid #7c3aed; }
+        .sub-filter { background:white; border-radius:14px; padding:1rem 1.2rem; margin-bottom:1.5rem; box-shadow:0 4px 15px rgba(0,0,0,0.05); }
+        .overdue-row { background:#fee2e2!important; color:#991b1b; font-weight:600; }
+        .cat-badge { display:inline-block; padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:700; }
+        .cat-genai { background:#dbeafe; color:#1d4ed8; }
+        .cat-cv { background:#fce7f3; color:#be185d; }
+    </style>
+</head>
+<body>
+<header class="valign-wrapper">
+    <div style="display:flex;align-items:center;gap:14px;">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" height="42" onerror="this.style.display='none'">
+        <div>
+            <div style="font-size:1.2rem;font-weight:700;">AICoE ProjectNest</div>
+            <div style="font-size:0.85rem;opacity:0.9;">Real-time Executive Dashboard</div>
+        </div>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:12px;">
+        <a href="{{ url_for('highlights') }}" class="btn btn-highlights waves-effect"><i class="material-icons left">star</i> Key Highlights</a>
+        <a href="{{ url_for('tracker') }}" class="btn waves-effect" style="background:#312e81;border-radius:50px;"><i class="material-icons left">list</i> Detailed Tracker</a>
+    </div>
+</header>
+
+<div class="container" style="max-width:1400px;margin-top:1.5rem;">
+    <!-- PRIMARY CATEGORY FILTER -->
+    <div class="primary-filter">
+        <div class="row" style="margin-bottom:0;align-items:center;">
+            <div class="col s12 m2"><strong style="color:#4f46e5;">Category (Primary)</strong></div>
+            <div class="col s12 m3">
+                <select id="categoryFilter" class="browser-default">
+                    <option value="">All Categories</option>
+                    <option value="GEN AI">GEN AI</option>
+                    <option value="CV">CV</option>
+                </select>
+            </div>
+            <div class="col s12 m2">
+                <button class="btn waves-effect" onclick="clearCategory()" style="background:#7c3aed;border-radius:8px;height:42px;">Clear Category</button>
+            </div>
+            <div class="col s12 m5" style="text-align:right;">
+                <span id="catSummary" style="font-size:0.95rem;color:#64748b;"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUB FILTERS -->
+    <div class="sub-filter">
+        <div class="row" style="margin-bottom:0;">
+            <div class="col s12 m3">
+                <select id="locationFilter" class="browser-default">
+                    <option value="">All Locations</option>
+                    <option value="PEW">PEW</option><option value="TLG">TLG</option>
+                    <option value="HZW">HZW</option><option value="CBE">CBE</option>
+                    <option value="BLG">BLG</option><option value="VZW">VZW</option>
+                    <option value="SHBD">SHBD</option>
+                </select>
+            </div>
+            <div class="col s12 m3">
+                <select id="developerFilter" class="browser-default">
+                    <option value="">All Developers</option>
+                </select>
+            </div>
+            <div class="col s12 m3">
+                <button class="btn waves-effect grey" onclick="clearSubFilters()" style="height:42px;border-radius:10px;width:100%;">Clear Sub Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row">
+        <div class="col s6 m2"><div class="kpi-card" style="border-bottom-color:#6366f1;"><h3 id="kpi-total">0</h3><p>Total Activities</p></div></div>
+        <div class="col s6 m2"><div class="kpi-card" style="border-bottom-color:#3b82f6;"><h3 id="kpi-progress">0</h3><p>In Progress</p></div></div>
+        <div class="col s6 m2"><div class="kpi-card" style="border-bottom-color:#8b5cf6;"><h3 id="kpi-uat">0</h3><p>Under UAT</p></div></div>
+        <div class="col s6 m2"><div class="kpi-card" style="border-bottom-color:#f59e0b;"><h3 id="kpi-awaiting">0</h3><p>Awaiting / Hold</p></div></div>
+        <div class="col s6 m2"><div class="kpi-card" style="border-bottom-color:#10b981;"><h3 id="kpi-completed">0</h3><p>Completed</p></div></div>
+        <div class="col s6 m2"><div class="kpi-card" style="border-bottom-color:#94a3b8;"><h3 id="kpi-notstarted">0</h3><p>Not Started</p></div></div>
+    </div>
+
+    <!-- Category KPI -->
+    <div class="row">
+        <div class="col s6 m3"><div class="kpi-card" style="border-bottom-color:#3b82f6;"><h3 id="kpi-genai">0</h3><p>GEN AI</p></div></div>
+        <div class="col s6 m3"><div class="kpi-card" style="border-bottom-color:#ec4899;"><h3 id="kpi-cv">0</h3><p>CV</p></div></div>
+        <div class="col s6 m3"><div class="kpi-card" style="border-bottom-color:#ef4444;"><h3 id="kpi-overdue">0</h3><p>Overdue</p></div></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row">
+        <div class="col s12 m6"><div class="chart-card"><h6 style="margin:0 0 1rem;font-weight:700;">Status Distribution</h6><canvas id="statusChart" height="220"></canvas></div></div>
+        <div class="col s12 m6"><div class="chart-card"><h6 style="margin:0 0 1rem;font-weight:700;">Agent / Application</h6><canvas id="appBotChart" height="220"></canvas></div></div>
+    </div>
+    <div class="row">
+        <div class="col s12"><div class="chart-card">
+            <h6 style="margin:0 0 1rem;font-weight:700;">Developer Workload (Active)</h6>
+            <canvas id="developerChart" height="130"></canvas>
+            <p style="font-size:0.85rem;color:#64748b;margin-top:8px;">Click any bar → opens that developer's activities in Tracker</p>
+        </div></div>
+    </div>
+
+    <!-- OVERDUE TABLE -->
+    <div class="chart-card" id="overdueSection" style="display:none;">
+        <h6 style="margin:0 0 1rem;font-weight:700;color:#ef4444;"><i class="material-icons left" style="vertical-align:middle;">warning</i> Overdue Activities (End Date Passed &amp; Not Completed / On Hold)</h6>
+        <table class="highlight responsive-table">
+            <thead><tr><th>Category</th><th>Project</th><th>Activity</th><th>Status</th><th>End Date</th><th>Developer</th></tr></thead>
+            <tbody id="overdueBody"></tbody>
+        </table>
+    </div>
+</div>
+<footer>AICoE</footer>
+
+<script>
+let statusChart, appBotChart, developerChart;
+
+async function loadDashboard() {
+    const category = document.getElementById('categoryFilter').value;
+    const location = document.getElementById('locationFilter').value;
+    const developer = document.getElementById('developerFilter').value;
+    try {
+        let url = `/dashboard-data?category=${encodeURIComponent(category)}&location=${encodeURIComponent(location)}`;
+        if (developer) url += `&developer=${encodeURIComponent(developer)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Server ' + res.status);
+        const data = await res.json();
+
+        document.getElementById('kpi-total').textContent = data.total_projects || 0;
+        document.getElementById('kpi-progress').textContent = data.in_progress || 0;
+        document.getElementById('kpi-uat').textContent = data.under_uat || 0;
+        document.getElementById('kpi-awaiting').textContent = data.awaiting || 0;
+        document.getElementById('kpi-completed').textContent = data.completed || 0;
+        document.getElementById('kpi-notstarted').textContent = data.not_started || 0;
+        document.getElementById('kpi-genai').textContent = (data.category_counts && data.category_counts['GEN AI']) || 0;
+        document.getElementById('kpi-cv').textContent = (data.category_counts && data.category_counts['CV']) || 0;
+        document.getElementById('kpi-overdue').textContent = (data.overdue || []).length;
+        document.getElementById('catSummary').textContent =
+            `GEN AI: ${(data.category_counts&&data.category_counts['GEN AI'])||0}  |  CV: ${(data.category_counts&&data.category_counts['CV'])||0}`;
+
+        const devSelect = document.getElementById('developerFilter');
+        if (devSelect.options.length <= 1 && data.all_developers) {
+            data.all_developers.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d; opt.textContent = d;
+                devSelect.appendChild(opt);
+            });
+        }
+
+        if (statusChart) statusChart.destroy();
+        statusChart = new Chart(document.getElementById('statusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: data.status_distribution.map(s => s.status),
+                datasets: [{ data: data.status_distribution.map(s => s.count), backgroundColor: ['#94a3b8','#3b82f6','#8b5cf6','#f59e0b','#10b981'] }]
+            },
+            options: { plugins: { legend: { position: 'bottom' } }, cutout: '58%' }
+        });
+
+        if (appBotChart) appBotChart.destroy();
+        const appLabels = Object.keys(data.app_bot_distribution || {});
+        const appValues = Object.values(data.app_bot_distribution || {});
+        appBotChart = new Chart(document.getElementById('appBotChart'), {
+            type: 'pie',
+            data: {
+                labels: appLabels.length ? appLabels : ['No Data'],
+                datasets: [{ data: appValues.length ? appValues : [1], backgroundColor: ['#06b6d4','#8b5cf6','#f43f5e','#10b981','#f59e0b','#6366f1'] }]
+            },
+            options: { plugins: { legend: { position: 'bottom' } } }
+        });
+
+        const activeDevs = (data.developer_load || []).filter(d => d.active > 0);
+        if (developerChart) developerChart.destroy();
+        developerChart = new Chart(document.getElementById('developerChart'), {
+            type: 'bar',
+            data: {
+                labels: activeDevs.map(d => d.developer),
+                datasets: [{ label: 'Active', data: activeDevs.map(d => d.active), backgroundColor: '#6366f1', borderRadius: 6 }]
+            },
+            options: {
+                responsive: true, plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } },
+                onClick: (evt, elements) => {
+                    if (elements.length > 0) {
+                        const dev = activeDevs[elements[0].index].developer;
+                        window.location.href = `/tracker?developer=${encodeURIComponent(dev)}`;
+                    }
+                }
+            }
+        });
+
+        // Overdue table
+        const overdue = data.overdue || [];
+        const section = document.getElementById('overdueSection');
+        const body = document.getElementById('overdueBody');
+        if (overdue.length) {
+            section.style.display = 'block';
+            body.innerHTML = overdue.map(o => `
+                <tr class="overdue-row">
+                    <td><span class="cat-badge ${o.category==='CV'?'cat-cv':'cat-genai'}">${o.category||'-'}</span></td>
+                    <td>${o.project_name||'-'}</td>
+                    <td>${o.activity_name||'-'}</td>
+                    <td>${o.status||'-'}</td>
+                    <td>${o.end_date||'-'}</td>
+                    <td>${o.developer||'-'}</td>
+                </tr>`).join('');
+        } else {
+            section.style.display = 'none';
+            body.innerHTML = '';
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Dashboard data load failed. Check console / terminal.');
+    }
+}
+
+function clearCategory() {
+    document.getElementById('categoryFilter').value = '';
+    loadDashboard();
+}
+function clearSubFilters() {
+    document.getElementById('locationFilter').value = '';
+    document.getElementById('developerFilter').value = '';
+    loadDashboard();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('categoryFilter').addEventListener('change', loadDashboard);
+    document.getElementById('locationFilter').addEventListener('change', loadDashboard);
+    document.getElementById('developerFilter').addEventListener('change', loadDashboard);
+    loadDashboard();
+});
+</script>
+</body>
+</html>

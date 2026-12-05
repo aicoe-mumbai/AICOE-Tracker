@@ -1,93 +1,133 @@
-# AICOE-Tracker
+# AICoE ProjectNest v2
 
+A project portfolio tracker with an executive dashboard. It replaces the old one-row-per-activity tracker with a **Project → Tasks** model.
 
+It runs fully on-prem: Chart.js, the icon font and all CSS/JS are bundled locally, so there is no CDN and no internet access.
 
-## Getting started
+The only network calls go to your **internal** services, exactly as in the old app:
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- the LDAP DirectoryService, for login
+- optionally, the ERP employee directory (MSSQL), for name lookup
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## 1. Quick start (Linux)
 
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin http://10.41.53.21/Varad/aicoe-tracker.git
-git branch -M main
-git push -uf origin main
+```bash
+cd AICOE_Tracker
+pip install -r requirements.txt   # same versions as your current server, already installed there
+python3 app.py                   # or ./start.sh
 ```
 
-## Integrate with your tools
+Open `http://<server-ip>:8084`.
 
-* [Set up project integrations](http://10.41.53.21/Varad/aicoe-tracker/-/settings/integrations)
+## 2. Changing the port (8084 → 8083)
 
-## Collaborate with your team
+Pick any one of these:
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+| Where | What to change |
+|---|---|
+| `app.py`, **line 31** | `PORT = int(os.environ.get('AICOE_PORT', 8084))` → change `8084` to `8083` |
+| `start.sh` | `AICOE_PORT=${AICOE_PORT:-8084}` → change `8084` to `8083` |
+| Command line | `AICOE_PORT=8083 python3 app.py` |
 
-## Test and Deploy
+Stop the old app on 8083 first, or the port will already be in use.
 
-Use the built-in continuous integration in GitLab.
+## 3. Moving your LIVE data (important)
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+This zip contains the database copy you sent. If your running server has newer entries:
 
-***
+1. Stop the old app.
+2. Copy the live `aico_tracker.db` from the old folder into this folder, replacing the one here.
+3. Start the new app.
 
-# Editing this README
+On first start the migration runs **automatically, once**:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+- A full backup is written first: `backups/aico_tracker_before_v2_<timestamp>.db`.
+- Each old activity row becomes a **task**. Rows are grouped into **projects** by name, ignoring case, spaces, punctuation and common misspellings. For example, `GEOSPATIAL` / `GeoSpacial` / `Geo-Spatial` / `Geosspatial` become one project, and `TaTNaV` / `TatNav` become one project.
+- Project start date = earliest task start. Project end date = latest task end. Project status is derived from its tasks.
+- Category, location and Agent/App type use the most common value. Business user and external team are combined.
+- Existing attachments, highlights and all authorized PS numbers are kept. The 20 existing editors become **Admins**.
+- The old `projects` table is left untouched as a safety net.
 
-## Suggestions for a good README
+Against your current data, this gives 152 activity rows → **101 projects / 152 tasks**. Anything merged wrongly can be fixed in the UI: edit the task and move it to another project, or delete it.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+**Rollback:** stop the app and copy the backup DB back as `aico_tracker.db`. Then run the old app from `_legacy_backup/`.
 
-## Name
-Choose a self-explaining name for your project.
+## 4. Roles
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+| Role | Who | Can do |
+|---|---|---|
+| **Super Admin** | `20340595` (set in `app.py` → `SUPER_ADMINS`) | Everything, plus the **User Access** tab and permanent delete in the Recycle Bin |
+| **Admin** | PS numbers added as Admin | Add, edit and delete projects and tasks; import; restore from the Recycle Bin; upload project plans |
+| **Viewer** | PS numbers added as Viewer | Read-only |
+| Any other employee | Not in the list | Read-only, same as the old app. The super admin can switch on *"Restrict login to listed users only"* to block them. |
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## 5. Features
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+**Project Tracker**
+- Each project row has a **+** button to add tasks.
+- A project holds coordinator, tester, user, department, location, category, dates, status, URL, Git URL and multiple attachments.
+- A task holds name, status, priority, developer(s), tester, dates, comments and Plane ID.
+- Status can be changed inline.
+- The **eye** button on a project opens a full-window view: all project details, attachments and every task one by one. The eye on a task shows that task's full details. Both can be printed.
+- Filters: category, **project**, project status, health, task status, developer, coordinator, priority, location, Agent/App type, overdue only, and free-text search (which also matches Plane IDs).
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+**Executive Dashboard**
+- An auto-written executive summary and 8 KPIs.
+- Charts for health, status pipeline, task status, delivery trend, GEN AI vs CV, team workload, location and type.
+- An attention panel listing overdue, due-soon and blocked items.
+- A portfolio timeline (Gantt) and a sortable project scorecard.
+- **Click any chart, KPI or legend to filter the whole page.** "Open in Tracker" carries the filters across.
+- Print / Save as PDF.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+**Recycle Bin** (admins only)
+- Deleted projects and tasks are kept here and can be restored.
+- The super admin can delete permanently.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+**Key Highlights**
+- Works as before.
+- Below it, **Project Plans** shows one circle per member who has uploaded. Files can be Word, Excel, PDF, PowerPoint, images, video or text, and **open inside the app**. Each member deletes their own files.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+**Excel**
+- Export produces two sheets: Projects and Tasks.
+- Import accepts the new template or the old single-sheet format.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## 6. Configuration (top of `app.py` or environment variables)
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+| Variable | Default | Purpose |
+|---|---|---|
+| `AICOE_PORT` | 8084 | Port |
+| `AICOE_SUPER_ADMINS` | 20340595 | Comma-separated super admins |
+| `AICOE_EMPLOYEE_DIRECTORY` | 1 | Set to `0` to disable the MSSQL name lookup |
+| `AICOE_MAX_UPLOAD_MB` | 200 | Upload size limit |
+| `AICOE_AUTH_MODE` | ldap | `dev` = any password works. **Testing only, never in production.** |
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## 7. Health rules used on the dashboard
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+| Health | Rule |
+|---|---|
+| **Completed** / **On Hold** | Taken directly from the project status |
+| **Delayed** | Project end date has passed, or at least one task is overdue. A task is overdue when its end date has passed and it is not Completed or On Hold, the same rule as the old app. |
+| **At Risk** | Any task is Awaiting, or the project is due within 14 days and is less than 75% complete |
+| **Not Started** | Project status is Not Started and no task has been completed |
+| **On Track** | Everything else |
 
-## License
-For open source projects, say how it is licensed.
+## 8. File layout
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```
+app.py               routes, models, config (port on line 31)
+legacy_migration.py  one-time old→new data merge
+excel_io.py          export / import / template
+previews.py          offline Word/Excel/PowerPoint/CSV preview
+templates/           pages
+static/              css, js (Chart.js local), icon font, logo
+data/uploads/        project attachments + project plans (back this up with the DB)
+_legacy_backup/      your previous app, untouched
+```
+
+Back up `aico_tracker.db` **and** the `data/` folder.
+
+## 9. Notes
+
+- Material Icons: the bundled `.woff2` was an old build missing many icons, so the app uses the `.ttf` file, as the original app did.
+- `.doc`, `.xls` and `.ppt` (97-2003 formats) cannot be previewed offline. They show a download button. Use `.docx`, `.xlsx` or `.pptx` for in-app preview.
+- PDFs open in the browser's built-in viewer (Chrome / Edge).
